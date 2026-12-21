@@ -1,4 +1,4 @@
-package com.example.factorycare
+package com.enescatalbas.factorycare
 
 import io.flutter.embedding.android.FlutterActivity
 
