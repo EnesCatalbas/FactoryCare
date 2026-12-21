@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_exception.dart';
 import '../providers/auth_providers.dart';
-import 'auth_widgets.dart';
+import '../../../core/widgets/feedback_widgets.dart';
 
 /// Screen 1 — Splash. Resolves the session and also hosts the safe,
 /// non-protected states: loading, error, missing profile and disabled profile.

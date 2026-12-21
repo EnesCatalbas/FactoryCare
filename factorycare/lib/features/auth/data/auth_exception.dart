@@ -1,14 +1,29 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../core/errors/app_exception.dart';
+
 /// User-facing authentication/profile failure with a Turkish [message].
-class AuthException implements Exception {
-  const AuthException(this.code, this.message);
+class AuthException extends AppException {
+  const AuthException(this.code, String message)
+    : super(AppErrorKind.unknown, message);
 
   final String code;
-  final String message;
+
+  @override
+  AppErrorKind get kind => _kindFor(code);
 
   static const userNotFound = 'user-not-found';
   static const profileIncomplete = 'profile-incomplete';
+
+  static AppErrorKind _kindFor(String code) => switch (code) {
+    'network' || 'too-many-requests' => AppErrorKind.network,
+    'permission-denied' => AppErrorKind.permissionDenied,
+    'invalid-credential' ||
+    'user-not-found' ||
+    'user-disabled' => AppErrorKind.unauthenticated,
+    'invalid-email' || 'weak-password' => AppErrorKind.validation,
+    _ => AppErrorKind.unknown,
+  };
 
   @override
   String toString() => 'AuthException($code)';
@@ -73,23 +88,14 @@ AuthException mapFirebaseError(Object error) {
       'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
     );
   }
-  if (error is FirebaseException) {
-    switch (error.code) {
-      case 'permission-denied':
-        return const AuthException(
-          'permission-denied',
-          'Bu işlem için yetkiniz yok.',
-        );
-      case 'unavailable':
-      case 'deadline-exceeded':
-        return const AuthException(
-          'network',
-          'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
-        );
-    }
-  }
-  return const AuthException(
-    'unknown',
-    'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
-  );
+  // Non-Auth failures (Firestore, network, ...) use the shared mapper.
+  final shared = mapFirestoreError(error);
+  return switch (shared.kind) {
+    AppErrorKind.permissionDenied => AuthException(
+      'permission-denied',
+      shared.message,
+    ),
+    AppErrorKind.network => AuthException('network', shared.message),
+    _ => AuthException('unknown', shared.message),
+  };
 }

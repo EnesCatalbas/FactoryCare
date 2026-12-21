@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/auth_exception.dart';
 import '../providers/auth_providers.dart';
 import '../validators.dart';
+import '../../../core/widgets/feedback_widgets.dart';
 import 'auth_widgets.dart';
 
 /// Screen 3 — Register. There is deliberately no role field: every public

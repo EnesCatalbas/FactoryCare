@@ -1,7 +1,10 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/errors/app_exception.dart';
+import '../core/navigation/app_destinations.dart';
+import '../core/widgets/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_screen.dart';
@@ -9,19 +12,28 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/settings_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
-import 'home_placeholder_screen.dart';
+import '../features/dashboard/presentation/dashboard_screen.dart';
+import 'app_shell.dart';
 
 const _publicRoutes = {'/login', '/register', '/forgot-password'};
+const accessDeniedRoute = '/access-denied';
 
 /// Pure routing decision: returns the location to redirect to, or null to stay.
-/// Protected routes open only for [SessionReady]; everything unresolved or
-/// failed is parked on the splash screen, and signed-out users see auth pages.
+/// Protected routes open only for [SessionReady]; unresolved or failed sessions
+/// are parked on the splash screen, signed-out users see the auth pages, and a
+/// ready session is kept out of destinations its role does not have. This is a
+/// UX guard only; Firestore Rules enforce the real access.
 String? sessionRedirect(SessionState session, String location) {
   switch (session) {
-    case SessionReady():
-      return (location == '/splash' || _publicRoutes.contains(location))
-          ? '/dashboard'
-          : null;
+    case SessionReady(:final user):
+      if (location == '/splash' || _publicRoutes.contains(location)) {
+        return '/dashboard';
+      }
+      if (location != accessDeniedRoute &&
+          !AppDestinations.canAccess(user.roleId, location)) {
+        return accessDeniedRoute;
+      }
+      return null;
     case SessionSignedOut():
       return _publicRoutes.contains(location) ? null : '/login';
     case SessionLoading() ||
@@ -31,6 +43,11 @@ String? sessionRedirect(SessionState session, String location) {
       return location == '/splash' ? null : '/splash';
   }
 }
+
+GoRoute _placeholder(AppDestination d) => GoRoute(
+  path: d.route,
+  builder: (_, _) => FeaturePlaceholderScreen(title: d.label, icon: d.icon),
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -42,6 +59,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) =>
         sessionRedirect(ref.read(sessionProvider), state.matchedLocation),
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('FactoryCare')),
+      body: ErrorView(
+        error: const AppException(
+          AppErrorKind.notFound,
+          'Aradığınız sayfa bulunamadı.',
+        ),
+        retryLabel: 'Panele dön',
+        onRetry: () => context.go('/dashboard'),
+      ),
+    ),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
@@ -50,12 +78,33 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
-      GoRoute(
-        path: '/dashboard',
-        builder: (_, _) => const HomePlaceholderScreen(),
-      ),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      // Protected main destinations share the role-aware shell. Feature
+      // prompts replace the placeholder builders; the app root stays as is.
+      ShellRoute(
+        builder: (context, state, child) =>
+            AppShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(
+            path: AppDestinations.dashboard.route,
+            builder: (_, _) => const DashboardScreen(),
+          ),
+          _placeholder(AppDestinations.machines),
+          _placeholder(AppDestinations.faults),
+          _placeholder(AppDestinations.workOrders),
+          _placeholder(AppDestinations.maintenancePlans),
+          _placeholder(AppDestinations.inventory),
+          _placeholder(AppDestinations.reports),
+          _placeholder(AppDestinations.users),
+          _placeholder(AppDestinations.roles),
+          GoRoute(
+            path: accessDeniedRoute,
+            builder: (context, _) =>
+                AccessDeniedView(onBack: () => context.go('/dashboard')),
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);

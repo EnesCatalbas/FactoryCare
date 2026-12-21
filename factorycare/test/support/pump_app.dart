@@ -1,0 +1,43 @@
+import 'package:factorycare/app/app.dart';
+import 'package:factorycare/features/auth/models/app_user.dart';
+import 'package:factorycare/features/auth/providers/auth_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_auth_repository.dart';
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  FakeAuthRepository repo, {
+  Future<void> Function()? init,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      child: FactoryCareApp(firebaseInitializer: init ?? () async {}),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// A repository whose signed-in user has an active profile with [role].
+FakeAuthRepository signedInAs(String role) => FakeAuthRepository(
+  signedIn: const AuthUser(uid: 'u1', email: 'user@firma.com'),
+)..profiles['u1'] = FakeAuthRepository.profile('user@firma.com', role: role);
+
+Future<void> openDrawer(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Open navigation menu'));
+  await tester.pumpAndSettle();
+}
+
+/// Phone-sized viewport (360x640 dp). Resets automatically after the test.
+void useSmallPhone(WidgetTester tester, {double textScale = 1.0}) {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(() {
+    tester.view.reset();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+  });
+}

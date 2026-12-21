@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/auth_exception.dart';
 import '../providers/auth_providers.dart';
 import '../validators.dart';
-import 'auth_widgets.dart';
+import '../../../core/widgets/feedback_widgets.dart';
 
 /// Screen 6 — User Profile. Only displayName, phone and jobTitle are editable;
 /// e-mail, role and status are read-only (and Rules enforce it).

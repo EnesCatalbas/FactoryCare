@@ -1,29 +1,13 @@
 import 'dart:async';
 
-import 'package:factorycare/app/app.dart';
 import 'package:factorycare/features/auth/data/auth_exception.dart';
 import 'package:factorycare/features/auth/models/app_user.dart';
-import 'package:factorycare/features/auth/providers/auth_providers.dart';
 import 'package:factorycare/shared/firebase/firestore_collections.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_auth_repository.dart';
-
-Future<void> pumpApp(
-  WidgetTester tester,
-  FakeAuthRepository repo, {
-  Future<void> Function()? init,
-}) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
-      child: FactoryCareApp(firebaseInitializer: init ?? () async {}),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
+import 'support/pump_app.dart';
 
 Future<void> enter(WidgetTester tester, String label, String text) async {
   await tester.enterText(find.widgetWithText(TextFormField, label), text);
@@ -197,7 +181,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Hoş geldiniz, Ayşe Yılmaz'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Ayarlar'));
+      await openDrawer(tester);
+      await tester.tap(find.text('Ayarlar'));
       await tester.pumpAndSettle();
       expect(find.text('Ayarlar'), findsOneWidget);
       await tester.tap(find.text('Çıkış yap'));
@@ -326,7 +311,8 @@ void main() {
       FakeAuthRepository repo,
     ) async {
       await pumpApp(tester, repo);
-      await tester.tap(find.byTooltip('Profilim'));
+      await openDrawer(tester);
+      await tester.tap(find.text('Profilim'));
       await tester.pumpAndSettle();
     }
 
