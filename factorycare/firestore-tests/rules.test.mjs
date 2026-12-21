@@ -7,7 +7,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp,
+  query, where, serverTimestamp, Timestamp, deleteField,
 } from 'firebase/firestore';
 
 let env;
@@ -118,6 +118,33 @@ test('profile read scopes', async () => {
   await assertSucceeds(getDoc(doc(as('admin1'), 'users/op1')));
   await assertFails(getDocs(collection(as('op1'), 'users')));
   await assertFails(deleteDoc(doc(as('admin1'), 'users/op1')));
+});
+
+test('P03 app write shapes: registration, profile update and field clearing', async () => {
+  // Exactly what operatorProfileData() sends (lower-cased email, server timestamps).
+  const db = as('reg1', 'reg1@example.com');
+  await assertSucceeds(setDoc(doc(db, 'users/reg1'), {
+    displayName: 'Veli Demir', email: 'reg1@example.com', roleId: 'operator',
+    status: 'active', createdAt: ts(), updatedAt: ts(),
+  }));
+  // Exactly what profileUpdateData() sends, including cleared optional fields.
+  await assertSucceeds(updateDoc(doc(db, 'users/reg1'), {
+    displayName: 'Veli D.', phone: '0532 111 22 33', jobTitle: deleteField(), updatedAt: ts(),
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'users/reg1'), {
+    displayName: 'Veli D.', phone: deleteField(), jobTitle: deleteField(), updatedAt: ts(),
+  }));
+  // Mixed-case email at registration is rejected only if it differs after lower-casing.
+  await assertFails(setDoc(doc(as('reg2', 'reg2@example.com'), 'users/reg2'), {
+    displayName: 'X', email: 'someone-else@example.com', roleId: 'operator',
+    status: 'active', createdAt: ts(), updatedAt: ts(),
+  }));
+  // A user cannot edit another user's profile, nor create a profile for another UID.
+  await assertFails(updateDoc(doc(as('reg1', 'reg1@example.com'), 'users/op1'), { displayName: 'Hacked', updatedAt: ts() }));
+  await assertFails(setDoc(doc(as('reg1', 'reg1@example.com'), 'users/reg9'), {
+    displayName: 'X', email: 'reg1@example.com', roleId: 'operator',
+    status: 'active', createdAt: ts(), updatedAt: ts(),
+  }));
 });
 
 // ------------------------------------------------------------ reference data

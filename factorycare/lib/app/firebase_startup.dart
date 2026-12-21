@@ -1,6 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
+
 /// Initializes Firebase from the owner-provided native Android configuration
 /// (`android/app/google-services.json`). Throws if it is missing or invalid.
 Future<void> initializeFirebase() async {
@@ -40,43 +42,51 @@ class _FirebaseStartupGateState extends State<FirebaseStartupGate> {
       future: _init,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(),
+            home: const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
           );
         }
         if (snapshot.hasError) {
           debugPrint('Firebase initialization failed: ${snapshot.error}');
-          return Scaffold(
-            body: SafeArea(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.cloud_off,
-                        size: 64,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Firebase başlatılamadı',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Firebase yapılandırması eksik veya bağlantı kurulamadı. '
-                        'google-services.json dosyasını ve internet bağlantınızı '
-                        'kontrol edip tekrar deneyin.',
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _retry,
-                        child: const Text('Tekrar dene'),
-                      ),
-                    ],
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(),
+            home: Scaffold(
+              body: SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.cloud_off,
+                          size: 64,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Firebase başlatılamadı',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Firebase yapılandırması eksik veya bağlantı kurulamadı. '
+                          'google-services.json dosyasını ve internet bağlantınızı '
+                          'kontrol edip tekrar deneyin.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _retry,
+                          child: const Text('Tekrar dene'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
