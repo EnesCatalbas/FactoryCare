@@ -47,3 +47,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Firebase Android config comes from the project owner (see docs/FIREBASE_SETUP.md).
+// The file is not committed; without it the app still builds, but Firebase
+// initialization fails at startup with a visible error.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

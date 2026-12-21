@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase owner-provided configuration (never commit)
+/android/app/google-services.json
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log
+firestore-tests/node_modules/

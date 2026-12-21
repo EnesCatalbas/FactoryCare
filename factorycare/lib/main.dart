@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'app/firebase_startup.dart';
+
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const FactoryCareApp());
 }
 
 class FactoryCareApp extends StatelessWidget {
-  const FactoryCareApp({super.key});
+  const FactoryCareApp({
+    super.key,
+    this.firebaseInitializer = initializeFirebase,
+  });
+
+  final Future<void> Function() firebaseInitializer;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +24,10 @@ class FactoryCareApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
       ),
-      home: const PlaceholderScreen(),
+      home: FirebaseStartupGate(
+        initializer: firebaseInitializer,
+        child: const PlaceholderScreen(),
+      ),
     );
   }
 }

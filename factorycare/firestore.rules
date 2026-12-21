@@ -1,0 +1,576 @@
+rules_version = '2';
+
+// FactoryCare Firestore Security Rules (Spark-compatible, Auth + Firestore only).
+// Source of truth: docs/04-database-design.md, docs/06-authentication-authorization.md,
+// docs/08-business-rules.md. Default is deny; every collection below is one of the
+// 15 documented top-level collections.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(userPath(request.auth.uid));
+    }
+
+    // Role is read from the caller's own users/{uid} document, never from the client.
+    function isActive() {
+      return hasProfile() && get(userPath(request.auth.uid)).data.status == 'active';
+    }
+
+    function hasRole(r) {
+      return isActive() && get(userPath(request.auth.uid)).data.roleId == r;
+    }
+
+    function isAdmin()      { return hasRole('admin'); }
+    function isManager()    { return hasRole('maintenance_manager'); }
+    function isTechnician() { return hasRole('technician'); }
+    function isOperator()   { return hasRole('operator'); }
+    function isStaff()      { return isAdmin() || isManager(); }
+
+    function roleIds() {
+      return ['admin', 'maintenance_manager', 'technician', 'operator'];
+    }
+
+    // ------------------------------------------------------- validation helpers
+    function keysAre(d, required, optional) {
+      return d.keys().hasAll(required) && d.keys().hasOnly(required.concat(optional));
+    }
+
+    function nonEmpty(v) {
+      return v is string && v.trim().size() > 0;
+    }
+
+    function optString(d, k) {
+      return !(k in d) || d[k] == null || d[k] is string;
+    }
+
+    function optTimestamp(d, k) {
+      return !(k in d) || d[k] == null || d[k] is timestamp;
+    }
+
+    function createStamps(d) {
+      return d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function updateStamps(d) {
+      return d.createdAt == resource.data.createdAt && d.updatedAt == request.time;
+    }
+
+    function unchanged(k) {
+      return request.resource.data.get(k, null) == resource.data.get(k, null);
+    }
+
+    function onlyChanges(allowed) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    function docExists(collection, id) {
+      return id is string && exists(/databases/$(database)/documents/$(collection)/$(id));
+    }
+
+    function optRef(d, k, collection) {
+      return !(k in d) || d[k] == null || docExists(collection, d[k]);
+    }
+
+    function isPriority(v) {
+      return v in ['low', 'normal', 'high', 'critical'];
+    }
+
+    function workOrderOf(id) {
+      return get(/databases/$(database)/documents/work_orders/$(id)).data;
+    }
+
+    // Caller is the Technician assigned to the given work order id.
+    function assignedToMe(woId) {
+      return woId is string
+        && exists(/databases/$(database)/documents/work_orders/$(woId))
+        && workOrderOf(woId).get('assignedTechnicianId', null) == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------ users
+    function userCreateOk(d) {
+      return keysAre(d,
+               ['displayName', 'email', 'roleId', 'status', 'createdAt', 'updatedAt'],
+               ['departmentId', 'factoryId', 'phone', 'jobTitle'])
+        && nonEmpty(d.displayName)
+        && d.email is string
+        && request.auth.token.email != null
+        && d.email.lower() == request.auth.token.email.lower()
+        // Public registration is always an active Operator.
+        && d.roleId == 'operator'
+        && d.status == 'active'
+        && d.get('departmentId', null) == null
+        && d.get('factoryId', null) == null
+        && optString(d, 'phone') && optString(d, 'jobTitle')
+        && createStamps(d);
+    }
+
+    function userAdminUpdateOk(d) {
+      return keysAre(d,
+               ['displayName', 'email', 'roleId', 'status', 'createdAt', 'updatedAt'],
+               ['departmentId', 'factoryId', 'phone', 'jobTitle'])
+        && nonEmpty(d.displayName)
+        && d.email == resource.data.email
+        && d.roleId in roleIds()
+        && d.status in ['active', 'inactive']
+        && optString(d, 'departmentId') && optString(d, 'factoryId')
+        && optString(d, 'phone') && optString(d, 'jobTitle')
+        && updateStamps(d);
+    }
+
+    match /users/{userId} {
+      allow create: if signedIn() && request.auth.uid == userId
+                    && userCreateOk(request.resource.data);
+
+      allow get: if signedIn() && (
+                   request.auth.uid == userId
+                   || isAdmin()
+                   // Manager may read active technician summaries for assignment.
+                   || (isManager()
+                       && resource.data.roleId == 'technician'
+                       && resource.data.status == 'active'));
+
+      allow list: if signedIn() && (
+                    isAdmin()
+                    || (isManager()
+                        && resource.data.roleId == 'technician'
+                        && resource.data.status == 'active'));
+
+      // Owner: only profile fields; role/status/department/factory are immutable.
+      allow update: if isActive() && request.auth.uid == userId
+                    && onlyChanges(['displayName', 'phone', 'jobTitle', 'updatedAt'])
+                    && nonEmpty(request.resource.data.displayName)
+                    && optString(request.resource.data, 'phone')
+                    && optString(request.resource.data, 'jobTitle')
+                    && updateStamps(request.resource.data);
+
+      // Admin: all fields, but never their own role/status (avoids lock-out).
+      allow update: if isAdmin()
+                    && userAdminUpdateOk(request.resource.data)
+                    && (request.auth.uid != userId
+                        || (unchanged('roleId') && unchanged('status')));
+
+      allow delete: if false; // deactivate via status instead
+    }
+
+    // ------------------------------------------------- roles and permissions
+    match /roles/{roleId} {
+      allow read: if isActive();
+      allow create, update: if isAdmin()
+                            && roleId in roleIds()
+                            && keysAre(request.resource.data,
+                                 ['name', 'description', 'isSystem', 'createdAt', 'updatedAt'],
+                                 ['permissionIds'])
+                            && nonEmpty(request.resource.data.name)
+                            && request.resource.data.description is string
+                            && request.resource.data.isSystem is bool
+                            && (request.method == 'create'
+                                ? createStamps(request.resource.data)
+                                : updateStamps(request.resource.data));
+      allow delete: if isAdmin() && resource.data.isSystem == false;
+    }
+
+    match /permissions/{permissionId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+                            && keysAre(request.resource.data,
+                                 ['name', 'resource', 'action', 'createdAt', 'updatedAt'],
+                                 ['description'])
+                            && nonEmpty(request.resource.data.name)
+                            && nonEmpty(request.resource.data.resource)
+                            && nonEmpty(request.resource.data.action)
+                            && optString(request.resource.data, 'description')
+                            && (request.method == 'create'
+                                ? createStamps(request.resource.data)
+                                : updateStamps(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------- organization reference data
+    // Readable by any active user (Operators need them to pick a machine);
+    // writable by Admin/Manager; never deleted (deactivate with isActive=false).
+    function orgBaseOk(d) {
+      return nonEmpty(d.name) && nonEmpty(d.code) && d.isActive is bool
+        && optString(d, 'description');
+    }
+
+    match /factories/{id} {
+      allow read: if isActive();
+      allow create: if isStaff()
+                    && keysAre(request.resource.data,
+                         ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+                         ['address', 'timezone'])
+                    && orgBaseOk(request.resource.data)
+                    && optString(request.resource.data, 'address')
+                    && optString(request.resource.data, 'timezone')
+                    && createStamps(request.resource.data);
+      allow update: if isStaff()
+                    && keysAre(request.resource.data,
+                         ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+                         ['address', 'timezone'])
+                    && orgBaseOk(request.resource.data)
+                    && optString(request.resource.data, 'address')
+                    && optString(request.resource.data, 'timezone')
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    function departmentOk(d) {
+      return keysAre(d,
+               ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+               ['factoryId', 'description'])
+        && orgBaseOk(d)
+        && optRef(d, 'factoryId', 'factories');
+    }
+
+    match /departments/{id} {
+      allow read: if isActive();
+      allow create: if isStaff() && departmentOk(request.resource.data)
+                    && createStamps(request.resource.data);
+      allow update: if isStaff() && departmentOk(request.resource.data)
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    function lineOk(d) {
+      return keysAre(d,
+               ['name', 'code', 'factoryId', 'isActive', 'createdAt', 'updatedAt'],
+               ['departmentId', 'description'])
+        && orgBaseOk(d)
+        && docExists('factories', d.factoryId)
+        && optRef(d, 'departmentId', 'departments');
+    }
+
+    match /production_lines/{id} {
+      allow read: if isActive();
+      allow create: if isStaff() && lineOk(request.resource.data)
+                    && createStamps(request.resource.data);
+      allow update: if isStaff() && lineOk(request.resource.data)
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    function categoryOk(d) {
+      return keysAre(d,
+               ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+               ['description'])
+        && orgBaseOk(d);
+    }
+
+    match /machine_categories/{id} {
+      allow read: if isActive();
+      allow create: if isStaff() && categoryOk(request.resource.data)
+                    && createStamps(request.resource.data);
+      allow update: if isStaff() && categoryOk(request.resource.data)
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------------- machines
+    // Machine status enum is defined in the machine module (P06); here it is only
+    // required to be a non-empty string.
+    function machineOk(d) {
+      return keysAre(d,
+               ['name', 'code', 'productionLineId', 'categoryId', 'status',
+                'createdAt', 'updatedAt'],
+               ['manufacturer', 'model', 'serialNumber', 'commissionedAt', 'notes'])
+        && nonEmpty(d.name) && nonEmpty(d.code) && nonEmpty(d.status)
+        && docExists('production_lines', d.productionLineId)
+        && docExists('machine_categories', d.categoryId)
+        && optString(d, 'manufacturer') && optString(d, 'model')
+        && optString(d, 'serialNumber') && optString(d, 'notes')
+        && optTimestamp(d, 'commissionedAt');
+    }
+
+    match /machines/{id} {
+      allow read: if isActive();
+      allow create: if isStaff() && machineOk(request.resource.data)
+                    && createStamps(request.resource.data);
+      allow update: if isStaff() && machineOk(request.resource.data)
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ----------------------------------------------------------- fault_reports
+    function faultOk(d) {
+      return keysAre(d,
+               ['machineId', 'reporterId', 'title', 'description', 'priority',
+                'status', 'reportedAt', 'createdAt', 'updatedAt'],
+               ['machineCodeSnapshot', 'machineNameSnapshot', 'closedAt',
+                'resolutionSummary'])
+        && nonEmpty(d.title) && nonEmpty(d.description)
+        && isPriority(d.priority)
+        && d.status in ['open', 'triaged', 'in_progress', 'resolved', 'closed', 'cancelled']
+        && docExists('machines', d.machineId)
+        && optString(d, 'machineCodeSnapshot') && optString(d, 'machineNameSnapshot')
+        && optTimestamp(d, 'closedAt') && optString(d, 'resolutionSummary')
+        // A fault cannot be resolved without a resolution summary.
+        && (d.status != 'resolved' || nonEmpty(d.get('resolutionSummary', null)));
+    }
+
+    // NOTE: a Technician's read access to the fault linked to an assigned work
+    // order cannot be expressed without a lookup from fault to work order; it is
+    // denied for now and resolved in the fault/work-order prompts (P07/P08).
+    match /fault_reports/{id} {
+      // Operators must query with where('reporterId', '==', uid).
+      allow read: if isActive()
+                  && (resource.data.reporterId == request.auth.uid || isStaff());
+
+      allow create: if (isOperator() || isStaff())
+                    && faultOk(request.resource.data)
+                    && request.resource.data.reporterId == request.auth.uid
+                    && request.resource.data.status == 'open'
+                    && request.resource.data.reportedAt == request.time
+                    && !('closedAt' in request.resource.data)
+                    && !('resolutionSummary' in request.resource.data)
+                    && createStamps(request.resource.data);
+
+      allow update: if isStaff()
+                    && faultOk(request.resource.data)
+                    && unchanged('reporterId') && unchanged('machineId')
+                    && unchanged('reportedAt')
+                    && updateStamps(request.resource.data);
+
+      // Operator: only the description of their own still-open report.
+      allow update: if isOperator()
+                    && resource.data.reporterId == request.auth.uid
+                    && resource.data.status == 'open'
+                    && onlyChanges(['description', 'updatedAt'])
+                    && nonEmpty(request.resource.data.description)
+                    && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false; // use closed / cancelled
+    }
+
+    // ------------------------------------------------------------- work_orders
+    function assignedOk(d) {
+      return !(d.get('assignedTechnicianId', null) is string)
+        || (exists(userPath(d.assignedTechnicianId))
+            && get(userPath(d.assignedTechnicianId)).data.roleId == 'technician');
+    }
+
+    function workOrderOk(d) {
+      return keysAre(d,
+               ['title', 'machineId', 'createdById', 'priority', 'status',
+                'createdAt', 'updatedAt'],
+               ['sourceFaultReportId', 'assignedTechnicianId', 'dueAt',
+                'machineCodeSnapshot', 'description', 'startedAt', 'completedAt',
+                'completionSummary'])
+        && nonEmpty(d.title)
+        && isPriority(d.priority)
+        && d.status in ['open', 'assigned', 'in_progress', 'completed', 'cancelled']
+        && docExists('machines', d.machineId)
+        && optRef(d, 'sourceFaultReportId', 'fault_reports')
+        && optString(d, 'assignedTechnicianId') && assignedOk(d)
+        && optTimestamp(d, 'dueAt') && optTimestamp(d, 'startedAt')
+        && optTimestamp(d, 'completedAt')
+        && optString(d, 'machineCodeSnapshot') && optString(d, 'description')
+        && optString(d, 'completionSummary')
+        // Work cannot be assigned/started without a technician.
+        && (!(d.status in ['assigned', 'in_progress', 'completed'])
+            || d.get('assignedTechnicianId', null) is string)
+        // Completion needs completedAt and a summary.
+        && (d.status != 'completed'
+            || (d.get('completedAt', null) is timestamp
+                && nonEmpty(d.get('completionSummary', null))));
+    }
+
+    match /work_orders/{id} {
+      allow read: if isActive() && (
+                    isStaff()
+                    || resource.data.get('assignedTechnicianId', null) == request.auth.uid
+                    // Owner of the linked fault may see the work order.
+                    || (resource.data.get('sourceFaultReportId', null) is string
+                        && get(/databases/$(database)/documents/fault_reports/$(resource.data.sourceFaultReportId))
+                             .data.reporterId == request.auth.uid));
+
+      allow create: if isStaff()
+                    && workOrderOk(request.resource.data)
+                    && request.resource.data.createdById == request.auth.uid
+                    && request.resource.data.status in ['open', 'assigned']
+                    && createStamps(request.resource.data);
+
+      allow update: if isStaff()
+                    && workOrderOk(request.resource.data)
+                    && unchanged('createdById')
+                    && updateStamps(request.resource.data);
+
+      // Assigned Technician: only status/time/summary fields, forward only.
+      allow update: if isTechnician()
+                    && resource.data.get('assignedTechnicianId', null) == request.auth.uid
+                    && onlyChanges(['status', 'startedAt', 'completedAt',
+                                    'completionSummary', 'updatedAt'])
+                    && workOrderOk(request.resource.data)
+                    && ((resource.data.status == 'assigned'
+                         && request.resource.data.status == 'in_progress')
+                        || (resource.data.status == 'in_progress'
+                            && request.resource.data.status in ['in_progress', 'completed']))
+                    && (request.resource.data.status == 'open'
+                        || request.resource.data.get('startedAt', null) is timestamp)
+                    && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false; // use cancelled
+    }
+
+    // -------------------------------------------------------- maintenance_plans
+    function planOk(d) {
+      return keysAre(d,
+               ['name', 'machineId', 'intervalDays', 'nextDueAt', 'status',
+                'createdById', 'createdAt', 'updatedAt'],
+               ['taskChecklist', 'lastCompletedAt', 'description'])
+        && nonEmpty(d.name)
+        && d.intervalDays is int && d.intervalDays > 0
+        && d.nextDueAt is timestamp
+        && d.status in ['active', 'paused', 'retired']
+        && docExists('machines', d.machineId)
+        && (!('taskChecklist' in d) || d.taskChecklist is list)
+        && optTimestamp(d, 'lastCompletedAt') && optString(d, 'description');
+    }
+
+    match /maintenance_plans/{id} {
+      allow read: if isStaff() || isTechnician();
+      allow create: if isStaff() && planOk(request.resource.data)
+                    && request.resource.data.createdById == request.auth.uid
+                    && createStamps(request.resource.data);
+      allow update: if isStaff() && planOk(request.resource.data)
+                    && unchanged('createdById')
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------ maintenance_records
+    function recordOk(d) {
+      return keysAre(d,
+               ['machineId', 'performedById', 'performedAt', 'summary',
+                'createdAt', 'updatedAt'],
+               ['workOrderId', 'planId', 'durationMinutes', 'usedPartIds',
+                'machineCodeSnapshot'])
+        && nonEmpty(d.summary)
+        && d.performedAt is timestamp
+        && d.performedById == request.auth.uid
+        && docExists('machines', d.machineId)
+        && optRef(d, 'planId', 'maintenance_plans')
+        && (!('durationMinutes' in d) || d.durationMinutes == null
+            || (d.durationMinutes is int && d.durationMinutes >= 0))
+        && (!('usedPartIds' in d) || d.usedPartIds is list)
+        && optString(d, 'machineCodeSnapshot')
+        && createStamps(d);
+    }
+
+    match /maintenance_records/{id} {
+      allow read: if isStaff()
+                  || (isTechnician()
+                      && (resource.data.performedById == request.auth.uid
+                          || assignedToMe(resource.data.get('workOrderId', null))));
+
+      allow create: if recordOk(request.resource.data)
+                    && (isStaff()
+                        || (isTechnician()
+                            && assignedToMe(request.resource.data.get('workOrderId', null))
+                            && workOrderOf(request.resource.data.workOrderId).machineId
+                               == request.resource.data.machineId));
+
+      // History is immutable except a manager/admin summary correction.
+      allow update: if isStaff()
+                    && onlyChanges(['summary', 'updatedAt'])
+                    && nonEmpty(request.resource.data.summary)
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- inventory
+    function partOk(d) {
+      return keysAre(d,
+               ['name', 'code', 'unit', 'quantityOnHand', 'reorderLevel', 'isActive',
+                'createdAt', 'updatedAt'],
+               ['description', 'warehouseId'])
+        && nonEmpty(d.name) && nonEmpty(d.code) && nonEmpty(d.unit)
+        && d.quantityOnHand is number && d.quantityOnHand >= 0
+        && d.reorderLevel is number && d.reorderLevel >= 0
+        && d.isActive is bool
+        && optString(d, 'description')
+        && optRef(d, 'warehouseId', 'warehouses');
+    }
+
+    match /spare_parts/{id} {
+      allow read: if isStaff() || isTechnician();
+      allow create: if isStaff() && partOk(request.resource.data)
+                    && createStamps(request.resource.data);
+      // Stock balance is never edited directly; balance changes are introduced
+      // together with the transactional stock-movement flow (P10).
+      allow update: if isStaff() && partOk(request.resource.data)
+                    && unchanged('quantityOnHand')
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /warehouses/{id} {
+      allow read: if isStaff() || isTechnician();
+      allow create: if isStaff()
+                    && keysAre(request.resource.data,
+                         ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+                         ['factoryId', 'location'])
+                    && nonEmpty(request.resource.data.name)
+                    && nonEmpty(request.resource.data.code)
+                    && request.resource.data.isActive is bool
+                    && optRef(request.resource.data, 'factoryId', 'factories')
+                    && optString(request.resource.data, 'location')
+                    && createStamps(request.resource.data);
+      allow update: if isStaff()
+                    && keysAre(request.resource.data,
+                         ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
+                         ['factoryId', 'location'])
+                    && nonEmpty(request.resource.data.name)
+                    && nonEmpty(request.resource.data.code)
+                    && request.resource.data.isActive is bool
+                    && optRef(request.resource.data, 'factoryId', 'factories')
+                    && optString(request.resource.data, 'location')
+                    && updateStamps(request.resource.data);
+      allow delete: if false;
+    }
+
+    function movementOk(d) {
+      return keysAre(d,
+               ['sparePartId', 'warehouseId', 'type', 'quantity', 'performedById',
+                'occurredAt', 'createdAt', 'updatedAt'],
+               ['workOrderId', 'maintenanceRecordId', 'note', 'balanceAfter'])
+        && d.type in ['in', 'out', 'adjustment']
+        && d.quantity is number && d.quantity > 0
+        && d.performedById == request.auth.uid
+        && d.occurredAt is timestamp
+        && docExists('spare_parts', d.sparePartId)
+        && docExists('warehouses', d.warehouseId)
+        && optString(d, 'workOrderId') && optString(d, 'maintenanceRecordId')
+        && optString(d, 'note')
+        && (!('balanceAfter' in d) || (d.balanceAfter is number && d.balanceAfter >= 0))
+        // Adjustments need a justification.
+        && (d.type != 'adjustment' || nonEmpty(d.get('note', null)))
+        && createStamps(d);
+    }
+
+    // Immutable ledger: corrections are new compensating movements.
+    match /stock_movements/{id} {
+      allow read: if isStaff()
+                  || (isTechnician() && resource.data.performedById == request.auth.uid);
+      allow create: if movementOk(request.resource.data)
+                    && (isStaff()
+                        || (isTechnician()
+                            && request.resource.data.type == 'out'
+                            && assignedToMe(request.resource.data.get('workOrderId', null))));
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------ default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

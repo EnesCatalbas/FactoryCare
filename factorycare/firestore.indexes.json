@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    { "collectionGroup": "fault_reports", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "reporterId", "order": "ASCENDING" }, { "fieldPath": "reportedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "fault_reports", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "priority", "order": "ASCENDING" }, { "fieldPath": "reportedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "fault_reports", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "machineId", "order": "ASCENDING" }, { "fieldPath": "reportedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "work_orders", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "assignedTechnicianId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "dueAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "work_orders", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "updatedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "work_orders", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "machineId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "maintenance_plans", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "nextDueAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "maintenance_plans", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "machineId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] },
+    { "collectionGroup": "maintenance_records", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "machineId", "order": "ASCENDING" }, { "fieldPath": "performedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "maintenance_records", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "performedById", "order": "ASCENDING" }, { "fieldPath": "performedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "stock_movements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "sparePartId", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "stock_movements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "warehouseId", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "machines", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "productionLineId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "name", "order": "ASCENDING" } ] },
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "roleId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "displayName", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
