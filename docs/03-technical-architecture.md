@@ -1,0 +1,19 @@
+# 3. Teknik mimari
+
+## Uygulama düzeni
+Flutter uygulaması `factorycare/lib/` altında feature-first tutulur: `app/` başlangıç, tema ve sağlayıcılar; `core/` sabitler, hata türleri, route ve ortak widget’lar; `features/{auth,dashboard,machines,faults,work_orders,maintenance,inventory,user_management,reporting}/` ekran, model, provider ve gerektiğinde repository’ler; `shared/` gerçekten ortak model ve Firebase erişim yardımcıları. Başlangıç yapısı incelenmeden dosya taşınmaz.
+
+## Veri akışı
+Widget → Riverpod provider/notifier → modül repository’si → Firebase Auth/Firestore SDK. Repository, sorgu/transaction ve model dönüşümünü kapsar; servis yalnız ortak SDK işlemi varsa eklenir. Bir metodu sadece ileten katman eklenmez. Firestore şeması `04` dosyasındaki 15 koleksiyonla sınırlıdır. ID’ler string belge kimliği, tarih alanları Firestore Timestamp, sayısal stok ve miktar değerleri sayıdır. UI, role göre menü gösterse de erişim kararını Rules verir.
+
+## Başlatma ve gezinme
+Firebase, `main` öncesi platform ayarıyla başlatılır; konfigürasyon dosyaları gerçek proje sahibinden gelir ve repoya gizli anahtar/kimlik bilgisi eklenmez. Riverpod kök kapsamı Auth akışını sağlar. GoRouter; splash, public auth, giriş sonrası korumalı yönlendirme ve rol bazlı görünür destinasyonları yönetir. Oturum/rol yüklenirken korumalı sayfa açılmaz; çıkışta auth sayfasına dönülür.
+
+## Hata ve form yaklaşımı
+E-posta, zorunlu metin, uzunluk, tarih sırası, referans seçimi, enum durumları ve pozitif stok miktarı UI’da doğrulanır. Aynı yetki ve kritik veri kuralları Rules/Firestore transaction içinde tekrar doğrulanır. Firebase hataları kullanıcıya Türkçe, işlem yapılabilir mesaj; loglarda kişisel veri sızdırmadan teknik bağlam verir. Her ekran yükleniyor, boş, hata ve başarı hallerini taşır.
+
+## Spark ve backend kararı
+MVP yalnız Firebase Authentication ve Cloud Firestore kullanır; Firebase Storage ve dosya ekleme yoktur. Storage için güncel Firebase şartları Blaze faturalandırması ister. Firestore’un yayımlanan Spark serbest kotası bir veritabanı başına 1 GiB, günde 50.000 okuma, 20.000 yazma, 20.000 silme, ayda 10 GiB dışa aktarım olarak listelenir. Auth tarafında yayımlanan limitler arasında saatte/IP başına 100 yeni hesap ve günde 150 parola sıfırlama e-postası vardır; limitler ve abuse kontrolleri değişebilir. Bunlar limit aşımı/diğer hizmetler için sıfır maliyet garantisi değildir. Kullanımdan önce [Firestore kotaları](https://firebase.google.com/docs/firestore/quotas), [Firestore fiyatlandırması](https://firebase.google.com/docs/firestore/pricing), [Auth limitleri](https://firebase.google.com/docs/auth/limits) ve [Storage plan şartları](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) yeniden kontrol edilmelidir. Blaze gerektiren fonksiyon, depolama veya harici servis MVP’ye eklenmez.
+
+## Çevrimdışı ve ölçek
+Firestore SDK’nın temel önbelleği dışında karmaşık offline eşitleme ve çakışma çözümü yoktur. Stok için tek belgeyi okuma-değiştirme transaction’ı, aynı stok kaydı ve hareket oluşturma birlikte yapılır. Bu, MVP düzeyinde tutarlılık sağlar; yüksek eşzamanlılıkta tasarım yeniden değerlendirilir.
