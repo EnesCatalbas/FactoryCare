@@ -1,4 +1,5 @@
 import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   initializeTestEnvironment,
@@ -7,7 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp, deleteField,
+  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer,
 } from 'firebase/firestore';
 
 let env;
@@ -145,6 +146,55 @@ test('P03 app write shapes: registration, profile update and field clearing', as
     displayName: 'X', email: 'reg1@example.com', roleId: 'operator',
     status: 'active', createdAt: ts(), updatedAt: ts(),
   }));
+});
+
+// ------------------------------------------------------------ P05 dashboard counts
+test('P05 dashboard count queries: scoped queries pass, unscoped ones are denied', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'maintenance_plans/mp1'), { name: 'P', machineId: 'm1', intervalDays: 30, nextDueAt: Timestamp.fromMillis(Date.now() - 1000), status: 'active', createdById: 'mgr1', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+    await setDoc(doc(db, 'maintenance_records/mr1'), { machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: Timestamp.now(), summary: 'ok', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+  });
+  const active = ['open', 'triaged', 'in_progress'];
+  const since = Timestamp.fromMillis(Date.now() - 30 * 86400000);
+  const nowTs = Timestamp.now();
+  const count = (db, col, ...c) => getCountFromServer(query(collection(db, col), ...c));
+
+  // The exact query shapes built by metricQueryFor() for each role.
+  for (const uid of ['admin1', 'mgr1']) {
+    const db = as(uid);
+    await assertSucceeds(count(db, 'machines'));
+    await assertSucceeds(count(db, 'fault_reports', where('status', 'in', active)));
+    await assertSucceeds(count(db, 'fault_reports', where('priority', '==', 'critical'), where('status', 'in', active)));
+    await assertSucceeds(count(db, 'work_orders', where('status', 'in', ['open', 'assigned', 'in_progress'])));
+    await assertSucceeds(count(db, 'maintenance_plans', where('status', '==', 'active'), where('nextDueAt', '<=', nowTs)));
+    await assertSucceeds(count(db, 'maintenance_records', where('performedAt', '>=', since)));
+  }
+
+  const op = as('op1');
+  await assertSucceeds(count(op, 'machines'));
+  const own = await assertSucceeds(count(op, 'fault_reports', where('reporterId', '==', 'op1'), where('status', 'in', active)));
+  assert.equal(own.data().count, 1);
+  await assertSucceeds(count(op, 'fault_reports', where('reporterId', '==', 'op1'), where('priority', '==', 'critical'), where('status', 'in', active)));
+  // Never count everything and hide it in the UI:
+  await assertFails(count(op, 'fault_reports', where('status', 'in', active)));
+  await assertFails(count(op, 'work_orders', where('status', 'in', ['open', 'assigned'])));
+  await assertFails(count(op, 'maintenance_plans', where('status', '==', 'active')));
+  await assertFails(count(op, 'maintenance_records', where('performedAt', '>=', since)));
+
+  const tech = as('tech1');
+  await assertSucceeds(count(tech, 'machines'));
+  const mine = await assertSucceeds(count(tech, 'work_orders', where('assignedTechnicianId', '==', 'tech1'), where('status', 'in', ['assigned', 'in_progress'])));
+  assert.equal(mine.data().count, 1);
+  await assertSucceeds(count(tech, 'maintenance_plans', where('status', '==', 'active'), where('nextDueAt', '<=', nowTs)));
+  await assertSucceeds(count(tech, 'maintenance_records', where('performedById', '==', 'tech1'), where('performedAt', '>=', since)));
+  await assertFails(count(tech, 'work_orders', where('status', 'in', ['open', 'assigned', 'in_progress'])));
+  await assertFails(count(tech, 'work_orders', where('assignedTechnicianId', '==', 'tech2'), where('status', 'in', ['assigned'])));
+  await assertFails(count(tech, 'maintenance_records', where('performedAt', '>=', since)));
+  await assertFails(count(tech, 'fault_reports', where('status', 'in', active)));
+
+  await assertFails(count(anon(), 'machines'));
+  await assertFails(count(as('off1'), 'machines')); // disabled profile
 });
 
 // ------------------------------------------------------------ reference data

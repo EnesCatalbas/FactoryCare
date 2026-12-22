@@ -1,20 +1,28 @@
 import 'package:factorycare/app/app.dart';
 import 'package:factorycare/features/auth/models/app_user.dart';
 import 'package:factorycare/features/auth/providers/auth_providers.dart';
+import 'package:factorycare/features/dashboard/providers/dashboard_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_dashboard_repository.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
   Future<void> Function()? init,
+  FakeDashboardRepository? dashboard,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        dashboardRepositoryProvider.overrideWithValue(
+          dashboard ?? FakeDashboardRepository(),
+        ),
+      ],
       child: FactoryCareApp(firebaseInitializer: init ?? () async {}),
     ),
   );
@@ -40,4 +48,24 @@ void useSmallPhone(WidgetTester tester, {double textScale = 1.0}) {
     tester.view.reset();
     tester.platformDispatcher.clearTextScaleFactorTestValue();
   });
+}
+
+/// Like [pumpApp] but only pumps a few frames, so loading states stay visible.
+Future<void> pumpAppNoSettle(
+  WidgetTester tester,
+  FakeAuthRepository repo,
+  FakeDashboardRepository dashboard,
+) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        dashboardRepositoryProvider.overrideWithValue(dashboard),
+      ],
+      child: FactoryCareApp(firebaseInitializer: () async {}),
+    ),
+  );
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
