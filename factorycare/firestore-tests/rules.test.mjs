@@ -540,3 +540,67 @@ test('maintenance record against a paused plan is denied; completing updates the
   await assertSucceeds(q(mgr, where('machineId', '==', 'm1')));
   await assertSucceeds(q(mgr, where('planId', '==', 'mp1')));
 });
+
+// ------------------------------------------------------------ P11 admin
+const roleDoc = (over = {}) => clean({ name: 'Rol', description: 'Açıklama', isSystem: true, createdAt: ts(), updatedAt: ts(), ...over });
+
+test('roles: exactly four fixed roles, Admin-only writes, no deletes (P11)', async () => {
+  for (const id of ['admin', 'maintenance_manager', 'technician', 'operator']) {
+    await assertSucceeds(setDoc(doc(as('admin1'), `roles/${id}`), roleDoc({ name: id })));
+  }
+  await assertFails(setDoc(doc(as('admin1'), 'roles/superuser'), roleDoc())); // fifth role
+  await assertFails(setDoc(doc(as('admin1'), 'roles/custom'), roleDoc({ isSystem: false })));
+  await assertFails(setDoc(doc(as('admin1'), 'roles/technician'), roleDoc({ isSystem: false })));
+  await assertFails(setDoc(doc(as('mgr1'), 'roles/technician'), roleDoc()));
+  await assertFails(setDoc(doc(as('tech1'), 'roles/technician'), roleDoc()));
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'roles/technician'), { description: 'Yeni açıklama', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('mgr1'), 'roles/technician'), { description: 'x', updatedAt: ts() }));
+  await assertFails(deleteDoc(doc(as('admin1'), 'roles/technician')));
+  await assertSucceeds(getDoc(doc(as('op1'), 'roles/technician'))); // read-only for signed-in users
+  await assertFails(getDoc(doc(anon(), 'roles/technician')));
+});
+
+test('permissions: Admin maintains definitions, never deleted (P11)', async () => {
+  const perm = (over = {}) => clean({ name: 'Makine oku', resource: 'machines', action: 'read', createdAt: ts(), updatedAt: ts(), ...over });
+  await assertSucceeds(setDoc(doc(as('admin1'), 'permissions/machines.read'), perm()));
+  await assertFails(setDoc(doc(as('mgr1'), 'permissions/machines.write'), perm()));
+  await assertFails(setDoc(doc(as('admin1'), 'permissions/bad'), perm({ action: '' })));
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permissions/machines.read'), { description: 'Okuma', updatedAt: ts() }));
+  await assertFails(deleteDoc(doc(as('admin1'), 'permissions/machines.read')));
+  await assertFails(getDoc(doc(as('mgr1'), 'permissions/machines.read')));
+  await assertSucceeds(getDoc(doc(as('admin1'), 'permissions/machines.read')));
+});
+
+test('user administration: Admin assigns roles and deactivates; others and self are denied (P11)', async () => {
+  const ref = (db, id) => doc(db, `users/${id}`);
+  await assertSucceeds(updateDoc(ref(as('admin1'), 'op1'), { roleId: 'technician', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref(as('admin1'), 'op1'), { roleId: 'maintenance_manager', departmentId: deleteField(), updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref(as('admin1'), 'op2'), { status: 'inactive', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref(as('admin1'), 'op2'), { status: 'active', factoryId: 'f1', jobTitle: 'Usta', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('admin1'), 'op2'), { factoryId: 'missing', updatedAt: ts() })); // unknown factory
+  await assertFails(updateDoc(ref(as('admin1'), 'op2'), { email: 'new@example.com', updatedAt: ts() })); // email fixed
+  await assertFails(updateDoc(ref(as('admin1'), 'op2'), { roleId: 'god', updatedAt: ts() })); // fifth role
+  // self: no role or status change, even for Admin
+  await assertFails(updateDoc(ref(as('admin1'), 'admin1'), { roleId: 'operator', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('admin1'), 'admin1'), { status: 'inactive', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref(as('admin1'), 'admin1'), { jobTitle: 'Yönetici', updatedAt: ts() }));
+  // everyone else: denied
+  await assertFails(updateDoc(ref(as('mgr1'), 'op2'), { roleId: 'technician', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('mgr1'), 'op2'), { status: 'inactive', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('tech1'), 'tech1'), { roleId: 'admin', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('op1'), 'op1'), { roleId: 'admin', updatedAt: ts() }));
+  await assertFails(deleteDoc(ref(as('admin1'), 'op2')));
+  await assertSucceeds(getDocs(query(collection(as('admin1'), 'users'), where('roleId', '==', 'operator'))));
+  await assertFails(getDocs(collection(as('mgr1'), 'users')));
+});
+
+test('manager assignment chooser sees only active technicians (P11)', async () => {
+  const db = as('mgr1');
+  const q = query(collection(db, 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'));
+  const snap = await assertSucceeds(getDocs(q));
+  assert.deepEqual(snap.docs.map((d) => d.id).sort(), ['tech1', 'tech2']);
+  await assertFails(getDocs(query(collection(db, 'users'), where('roleId', '==', 'operator'))));
+  await assertFails(getDocs(query(collection(db, 'users'), where('roleId', '==', 'technician')))); // may include inactive
+  await assertFails(getDoc(doc(db, 'users/admin1')));
+  await assertFails(getDocs(query(collection(as('tech1'), 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'))));
+});

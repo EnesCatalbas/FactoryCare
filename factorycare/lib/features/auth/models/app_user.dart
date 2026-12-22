@@ -25,6 +25,7 @@ class AppUser {
     this.factoryId,
     this.phone,
     this.jobTitle,
+    this.updatedAt,
   });
 
   static const statusActive = 'active';
@@ -38,6 +39,9 @@ class AppUser {
   final String? factoryId;
   final String? phone;
   final String? jobTitle;
+
+  /// Last server update; Admin edits use it to detect a stale user.
+  final DateTime? updatedAt;
 
   bool get isActive => status == statusActive;
 
@@ -83,6 +87,9 @@ class AppUser {
       factoryId: optional('factoryId'),
       phone: optional('phone'),
       jobTitle: optional('jobTitle'),
+      updatedAt: data['updatedAt'] is Timestamp
+          ? (data['updatedAt'] as Timestamp).toDate()
+          : null,
     );
   }
 
@@ -103,5 +110,6 @@ class AppUser {
     factoryId: factoryId,
     phone: phone,
     jobTitle: jobTitle,
+    updatedAt: updatedAt,
   );
 }

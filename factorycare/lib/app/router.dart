@@ -30,6 +30,11 @@ import '../features/inventory/presentation/movement_list_screen.dart';
 import '../features/inventory/presentation/part_detail_screen.dart';
 import '../features/inventory/presentation/part_form_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
+import '../features/users/models/user_admin.dart';
+import '../features/users/presentation/roles_screen.dart';
+import '../features/users/presentation/user_detail_screen.dart';
+import '../features/users/presentation/user_edit_screen.dart';
+import '../features/users/presentation/users_screen.dart';
 import '../features/work_orders/models/work_order.dart';
 import '../features/work_orders/presentation/work_order_create_screen.dart';
 import '../features/work_orders/presentation/work_order_detail_screen.dart';
@@ -272,8 +277,31 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           _placeholder(AppDestinations.reports),
-          _placeholder(AppDestinations.users),
-          _placeholder(AppDestinations.roles),
+          GoRoute(
+            path: AppDestinations.users.route,
+            builder: (_, state) => UsersScreen(
+              key: ValueKey(state.uri.query),
+              initialFilters: UserFilters.fromQuery(state.uri.queryParameters),
+            ),
+            routes: [
+              GoRoute(
+                path: ':uid',
+                builder: (_, state) =>
+                    UserDetailScreen(uid: state.pathParameters['uid']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, state) =>
+                        UserEditScreen(uid: state.pathParameters['uid']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppDestinations.roles.route,
+            builder: (_, _) => const RolesScreen(),
+          ),
           GoRoute(
             path: accessDeniedRoute,
             builder: (context, _) =>

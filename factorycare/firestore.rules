@@ -122,6 +122,8 @@ service cloud.firestore {
         && d.roleId in roleIds()
         && d.status in ['active', 'inactive']
         && optString(d, 'departmentId') && optString(d, 'factoryId')
+        && optRef(d, 'departmentId', 'departments')
+        && optRef(d, 'factoryId', 'factories')
         && optString(d, 'phone') && optString(d, 'jobTitle')
         && updateStamps(d);
     }
@@ -171,11 +173,13 @@ service cloud.firestore {
                                  ['permissionIds'])
                             && nonEmpty(request.resource.data.name)
                             && request.resource.data.description is string
-                            && request.resource.data.isSystem is bool
+                            // Exactly the four fixed roles; all are system roles.
+                            && request.resource.data.isSystem == true
                             && (request.method == 'create'
                                 ? createStamps(request.resource.data)
                                 : updateStamps(request.resource.data));
-      allow delete: if isAdmin() && resource.data.isSystem == false;
+      // The four fixed roles are never deleted (no custom roles exist).
+      allow delete: if false;
     }
 
     match /permissions/{permissionId} {
@@ -191,7 +195,8 @@ service cloud.firestore {
                             && (request.method == 'create'
                                 ? createStamps(request.resource.data)
                                 : updateStamps(request.resource.data));
-      allow delete: if isAdmin();
+      // Definitions are never hard-deleted (they may be referenced by roles).
+      allow delete: if false;
     }
 
     // ------------------------------------------- organization reference data

@@ -80,10 +80,7 @@ void main() {
 
         await tester.tap(inDrawer('Kullanıcılar'));
         await tester.pumpAndSettle();
-        expect(
-          find.text('Kullanıcılar bölümü henüz hazır değil.'),
-          findsOneWidget,
-        );
+        expect(find.text('Henüz kullanıcı yok.'), findsOneWidget);
         expect(find.byType(NavigationBar), findsNothing);
       },
     );
@@ -126,10 +123,7 @@ void main() {
         routerOf(tester).go('/users');
         await tester.pumpAndSettle();
         expect(find.text('Erişim reddedildi'), findsOneWidget);
-        expect(
-          find.text('Kullanıcılar bölümü henüz hazır değil.'),
-          findsNothing,
-        );
+        expect(find.text('Henüz kullanıcı yok.'), findsNothing);
 
         await tester.tap(find.text('Panele dön'));
         await tester.pumpAndSettle();
@@ -141,10 +135,7 @@ void main() {
       await pumpApp(tester, signedInAs('admin'));
       routerOf(tester).go('/users');
       await tester.pumpAndSettle();
-      expect(
-        find.text('Kullanıcılar bölümü henüz hazır değil.'),
-        findsOneWidget,
-      );
+      expect(find.text('Henüz kullanıcı yok.'), findsOneWidget);
     });
 
     testWidgets('unknown route shows a not-found state with a way back', (
