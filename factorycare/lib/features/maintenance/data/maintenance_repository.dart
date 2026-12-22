@@ -414,6 +414,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
           'workOrderId': ?woId,
           'planId': ?planId,
           'durationMinutes': ?input.durationMinutes,
+          if (input.usedPartIds.isNotEmpty) 'usedPartIds': input.usedPartIds,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });

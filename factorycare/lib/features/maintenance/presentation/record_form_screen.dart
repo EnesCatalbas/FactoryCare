@@ -6,6 +6,8 @@ import '../../../core/constants/spacing.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../faults/providers/fault_providers.dart';
+import '../../inventory/models/inventory.dart';
+import '../../inventory/providers/inventory_providers.dart';
 import '../../work_orders/models/work_order.dart';
 import '../../work_orders/providers/work_order_providers.dart';
 import '../data/maintenance_validation.dart';
@@ -79,6 +81,16 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     final scope = ref.read(maintenanceScopeProvider);
     if (scope == null) return;
+    // Parts consumed on this work order (stock movements) are linked to the record.
+    final used = <String>{
+      if (widget.workOrderId != null)
+        for (final m
+            in ref
+                    .read(workOrderMovementsProvider(widget.workOrderId!))
+                    .value ??
+                const <StockMovement>[])
+          if (m.type == MovementType.stockOut) m.sparePartId,
+    }.toList();
     setState(() {
       _busy = true;
       _error = null;
@@ -93,6 +105,7 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
               workOrderId: widget.workOrderId,
               planId: widget.planId,
               durationMinutes: int.tryParse(_duration.text.trim()),
+              usedPartIds: used,
             ),
             scope: scope,
           );
@@ -256,9 +269,8 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
                 ),
               ),
               const SizedBox(height: Spacing.sm),
-              const Text(
-                'Kayıt zamanı kaydedildiği an olarak alınır. Yedek parça kullanımı stok akışıyla birlikte ayrıca kaydedilir.',
-              ),
+              const Text('Kayıt zamanı kaydedildiği an olarak alınır.'),
+              if (woId != null) _UsedParts(workOrderId: woId),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -274,6 +286,58 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
         ),
         const SizedBox(height: Spacing.xl),
       ],
+    );
+  }
+}
+
+/// Parts already consumed on the work order; they are linked to the record.
+class _UsedParts extends ConsumerWidget {
+  const _UsedParts({required this.workOrderId});
+  final String workOrderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final moves = ref.watch(workOrderMovementsProvider(workOrderId));
+    final labels = ref.watch(partLabelsProvider).value;
+    return moves.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.only(top: Spacing.sm),
+        child: LinearProgressIndicator(),
+      ),
+      error: (e, _) => const Padding(
+        padding: EdgeInsets.only(top: Spacing.sm),
+        child: WarningBanner(
+          'Kullanılan parçalar alınamadı; kayıt parça bağlantısı olmadan oluşturulur.',
+        ),
+      ),
+      data: (list) {
+        final out = [
+          for (final m in list)
+            if (m.type == MovementType.stockOut) m,
+        ];
+        if (out.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.only(top: Spacing.sm),
+            child: Text('Bu iş emrinde kayıtlı parça kullanımı yok.'),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: Spacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Kullanılan parçalar',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              for (final m in out)
+                Text(
+                  '• ${labels?[m.sparePartId] ?? 'Yedek parça'}: ${formatQty(m.quantity)}',
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

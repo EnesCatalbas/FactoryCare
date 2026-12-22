@@ -173,6 +173,7 @@ class MaintenanceRecord {
     this.planId,
     this.durationMinutes,
     this.machineCodeSnapshot,
+    this.usedPartIds = const [],
   });
 
   final String id;
@@ -184,6 +185,9 @@ class MaintenanceRecord {
   final String? planId;
   final int? durationMinutes;
   final String? machineCodeSnapshot;
+
+  /// Parts consumed on the linked work order (matched by stock movements).
+  final List<String> usedPartIds;
 
   /// Id of the single record of a work order (enforced by Firestore Rules).
   static String idForWorkOrder(String workOrderId) => 'wo_$workOrderId';
@@ -213,6 +217,12 @@ class MaintenanceRecord {
           ? (d['durationMinutes'] as num).toInt()
           : null,
       machineCodeSnapshot: s('machineCodeSnapshot'),
+      usedPartIds: d['usedPartIds'] is List
+          ? [
+              for (final v in d['usedPartIds'] as List)
+                if (v is String) v,
+            ]
+          : const [],
     );
   }
 }
@@ -224,6 +234,7 @@ class RecordInput {
     this.workOrderId,
     this.planId,
     this.durationMinutes,
+    this.usedPartIds = const [],
   });
 
   final String machineId;
@@ -231,6 +242,7 @@ class RecordInput {
   final String? workOrderId;
   final String? planId;
   final int? durationMinutes;
+  final List<String> usedPartIds;
 }
 
 class RecordFilters {

@@ -565,7 +565,7 @@ service cloud.firestore {
       return keysAre(d,
                ['name', 'code', 'unit', 'quantityOnHand', 'reorderLevel', 'isActive',
                 'createdAt', 'updatedAt'],
-               ['description', 'warehouseId'])
+               ['description', 'warehouseId', 'lastMovementId'])
         && nonEmpty(d.name) && nonEmpty(d.code) && nonEmpty(d.unit)
         && d.quantityOnHand is number && d.quantityOnHand >= 0
         && d.reorderLevel is number && d.reorderLevel >= 0
@@ -574,15 +574,55 @@ service cloud.firestore {
         && optRef(d, 'warehouseId', 'warehouses');
     }
 
+    // The balance moves only together with a new ledger entry created in the
+    // SAME transaction/batch: the part carries `lastMovementId`, and that
+    // movement (checked with getAfter) must be new, belong to this part, carry
+    // the resulting balance and match the arithmetic of its type.
+    function movementPath(mid) {
+      return /databases/$(database)/documents/stock_movements/$(mid);
+    }
+
+    function stockChangeOk(partId) {
+      let after = request.resource.data;
+      let before = resource.data;
+      return after.get('lastMovementId', null) is string
+        && !exists(movementPath(after.lastMovementId))
+        && existsAfter(movementPath(after.lastMovementId))
+        && getAfter(movementPath(after.lastMovementId)).data.sparePartId == partId
+        && getAfter(movementPath(after.lastMovementId)).data.performedById == request.auth.uid
+        && getAfter(movementPath(after.lastMovementId)).data.get('balanceAfter', null) == after.quantityOnHand
+        && (
+          (getAfter(movementPath(after.lastMovementId)).data.type == 'in'
+            && after.quantityOnHand == before.quantityOnHand + getAfter(movementPath(after.lastMovementId)).data.quantity)
+          || (getAfter(movementPath(after.lastMovementId)).data.type == 'out'
+            && after.quantityOnHand == before.quantityOnHand - getAfter(movementPath(after.lastMovementId)).data.quantity)
+          || (getAfter(movementPath(after.lastMovementId)).data.type == 'adjustment'
+            && (after.quantityOnHand == before.quantityOnHand + getAfter(movementPath(after.lastMovementId)).data.quantity
+                || after.quantityOnHand == before.quantityOnHand - getAfter(movementPath(after.lastMovementId)).data.quantity))
+        );
+    }
+
     match /spare_parts/{id} {
       allow read: if isStaff() || isTechnician();
       allow create: if isStaff() && partOk(request.resource.data)
+                    && request.resource.data.quantityOnHand == 0
+                    && !('lastMovementId' in request.resource.data)
                     && createStamps(request.resource.data);
-      // Stock balance is never edited directly; balance changes are introduced
-      // together with the transactional stock-movement flow (P10).
+      // Catalog edits never touch the balance; balance changes need a movement.
       allow update: if isStaff() && partOk(request.resource.data)
-                    && unchanged('quantityOnHand')
-                    && updateStamps(request.resource.data);
+                    && updateStamps(request.resource.data)
+                    && (
+                      (unchanged('quantityOnHand') && unchanged('lastMovementId'))
+                      || stockChangeOk(id)
+                    );
+      // Assigned technician: consumption only (balance + marker + stamp).
+      allow update: if isTechnician()
+                    && partOk(request.resource.data)
+                    && onlyChanges(['quantityOnHand', 'lastMovementId', 'updatedAt'])
+                    && request.resource.data.quantityOnHand < resource.data.quantityOnHand
+                    && updateStamps(request.resource.data)
+                    && stockChangeOk(id)
+                    && getAfter(movementPath(request.resource.data.lastMovementId)).data.type == 'out';
       allow delete: if false;
     }
 
@@ -611,7 +651,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    function movementOk(d) {
+    function movementOk(d, id) {
       return keysAre(d,
                ['sparePartId', 'warehouseId', 'type', 'quantity', 'performedById',
                 'occurredAt', 'createdAt', 'updatedAt'],
@@ -624,7 +664,11 @@ service cloud.firestore {
         && docExists('warehouses', d.warehouseId)
         && optString(d, 'workOrderId') && optString(d, 'maintenanceRecordId')
         && optString(d, 'note')
-        && (!('balanceAfter' in d) || (d.balanceAfter is number && d.balanceAfter >= 0))
+        // The ledger entry must be written together with the part's new balance.
+        && d.get('balanceAfter', null) is number && d.balanceAfter >= 0
+        && existsAfter(/databases/$(database)/documents/spare_parts/$(d.sparePartId))
+        && getAfter(/databases/$(database)/documents/spare_parts/$(d.sparePartId)).data.get('lastMovementId', null) == id
+        && getAfter(/databases/$(database)/documents/spare_parts/$(d.sparePartId)).data.quantityOnHand == d.balanceAfter
         // Adjustments need a justification.
         && (d.type != 'adjustment' || nonEmpty(d.get('note', null)))
         && createStamps(d);
@@ -634,11 +678,12 @@ service cloud.firestore {
     match /stock_movements/{id} {
       allow read: if isStaff()
                   || (isTechnician() && resource.data.performedById == request.auth.uid);
-      allow create: if movementOk(request.resource.data)
+      allow create: if movementOk(request.resource.data, id)
                     && (isStaff()
                         || (isTechnician()
                             && request.resource.data.type == 'out'
-                            && assignedToMe(request.resource.data.get('workOrderId', null))));
+                            && assignedToMe(request.resource.data.get('workOrderId', null))
+                            && workOrderOf(request.resource.data.workOrderId).status in ['in_progress', 'completed']));
       allow update, delete: if false;
     }
 

@@ -4,6 +4,7 @@ import 'package:factorycare/features/auth/providers/auth_providers.dart';
 import 'package:factorycare/features/dashboard/providers/dashboard_providers.dart';
 import 'package:factorycare/features/faults/providers/fault_providers.dart';
 import 'package:factorycare/features/machines/providers/machine_providers.dart';
+import 'package:factorycare/features/inventory/providers/inventory_providers.dart';
 import 'package:factorycare/features/maintenance/providers/maintenance_providers.dart';
 import 'package:factorycare/features/work_orders/providers/work_order_providers.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'fake_auth_repository.dart';
 import 'fake_dashboard_repository.dart';
 import 'fake_fault_repository.dart';
 import 'fake_machine_repositories.dart';
+import 'fake_inventory_repository.dart';
 import 'fake_maintenance_repository.dart';
 import 'fake_work_order_repository.dart';
 
@@ -27,6 +29,7 @@ Future<void> pumpApp(
   FakeFaultRepository? faults,
   FakeWorkOrderRepository? workOrders,
   FakeMaintenanceRepository? maintenance,
+  FakeInventoryRepository? inventory,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -44,6 +47,9 @@ Future<void> pumpApp(
         ),
         maintenanceRepositoryProvider.overrideWithValue(
           maintenance ?? FakeMaintenanceRepository(),
+        ),
+        inventoryRepositoryProvider.overrideWithValue(
+          inventory ?? FakeInventoryRepository(),
         ),
       ],
       child: FactoryCareApp(firebaseInitializer: init ?? () async {}),

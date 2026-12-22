@@ -23,6 +23,12 @@ import '../features/maintenance/presentation/plan_form_screen.dart';
 import '../features/maintenance/presentation/plan_list_screen.dart';
 import '../features/maintenance/presentation/record_form_screen.dart';
 import '../features/maintenance/presentation/record_list_screen.dart';
+import '../features/inventory/models/inventory.dart';
+import '../features/inventory/presentation/inventory_screen.dart';
+import '../features/inventory/presentation/movement_form_screen.dart';
+import '../features/inventory/presentation/movement_list_screen.dart';
+import '../features/inventory/presentation/part_detail_screen.dart';
+import '../features/inventory/presentation/part_form_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
 import '../features/work_orders/models/work_order.dart';
 import '../features/work_orders/presentation/work_order_create_screen.dart';
@@ -222,7 +228,49 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _placeholder(AppDestinations.inventory),
+          GoRoute(
+            path: AppDestinations.inventory.route,
+            builder: (_, state) => InventoryScreen(
+              key: ValueKey(state.uri.query),
+              lowOnly: state.uri.queryParameters['low'] == 'true',
+            ),
+            routes: [
+              // Static segments must stay before ':id'.
+              GoRoute(path: 'new', builder: (_, _) => const PartFormScreen()),
+              GoRoute(
+                path: 'movements',
+                builder: (_, state) => MovementListScreen(
+                  key: ValueKey(state.uri.query),
+                  initialFilters: MovementFilters.fromQuery(
+                    state.uri.queryParameters,
+                  ),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (_, state) => MovementFormScreen(
+                      key: ValueKey(state.uri.query),
+                      partId: state.uri.queryParameters['partId'],
+                      workOrderId: state.uri.queryParameters['workOrderId'],
+                      type: state.uri.queryParameters['type'],
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    PartDetailScreen(partId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, state) =>
+                        PartFormScreen(partId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _placeholder(AppDestinations.reports),
           _placeholder(AppDestinations.users),
           _placeholder(AppDestinations.roles),

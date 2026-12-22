@@ -105,6 +105,8 @@ abstract final class AppDestinations {
     RegExp(r'^/machines/new$'),
     RegExp(r'^/work-orders/new$'),
     RegExp(r'^/maintenance-plans/new$'),
+    RegExp(r'^/inventory/new$'),
+    RegExp(r'^/inventory/[^/]+/edit$'),
     RegExp(r'^/maintenance-plans/[^/]+/edit$'),
     RegExp(r'^/machines/[^/]+/edit$'),
   ];

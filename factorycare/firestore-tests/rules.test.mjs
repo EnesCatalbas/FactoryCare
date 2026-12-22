@@ -8,7 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer,
+  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -403,22 +403,71 @@ const movement = (over = {}) => clean({
   workOrderId: 'wo1', occurredAt: ts(), createdAt: ts(), updatedAt: ts(), ...over,
 });
 
-test('stock ledger is append-only and role scoped', async () => {
-  await assertSucceeds(addDoc(collection(as('tech1'), 'stock_movements'), movement()));
-  await assertFails(addDoc(collection(as('tech2'), 'stock_movements'), movement({ performedById: 'tech2' }))); // not assigned
-  await assertFails(addDoc(collection(as('tech1'), 'stock_movements'), movement({ type: 'in' })));
-  await assertFails(addDoc(collection(as('tech1'), 'stock_movements'), movement({ quantity: 0 })));
-  await assertFails(addDoc(collection(as('op1'), 'stock_movements'), movement({ performedById: 'op1' })));
-  await assertFails(addDoc(collection(as('mgr1'), 'stock_movements'), movement({ performedById: 'mgr1', type: 'adjustment', workOrderId: undefined }))); // no justification
-  const ref = await assertSucceeds(addDoc(collection(as('mgr1'), 'stock_movements'), movement({ performedById: 'mgr1', type: 'in', workOrderId: undefined })));
-  await assertFails(updateDoc(doc(as('admin1'), ref.path), { quantity: 9, updatedAt: ts() }));
-  await assertFails(deleteDoc(doc(as('admin1'), ref.path)));
-  await assertFails(getDoc(doc(as('op1'), ref.path)));
+const startWo = () => env.withSecurityRulesDisabled(async (c) => {
+  await updateDoc(doc(c.firestore(), 'work_orders/wo1'), { status: 'in_progress', startedAt: Timestamp.now() });
 });
 
-test('spare part balance cannot be edited directly', async () => {
+// One atomic batch: new ledger entry + new balance (what the app's transaction writes).
+const stockOp = async (db, { type, quantity, balanceAfter, uid, part = 'p1', over = {}, partOver = {} }) => {
+  const mref = doc(collection(db, 'stock_movements'));
+  const batch = writeBatch(db);
+  batch.set(mref, movement({ type, quantity, balanceAfter, performedById: uid, ...over }));
+  batch.update(doc(db, `spare_parts/${part}`), { quantityOnHand: balanceAfter, lastMovementId: mref.id, updatedAt: ts(), ...partOver });
+  return batch.commit();
+};
+
+test('stock: in/out/adjustment move the balance only together with a ledger entry', async () => {
+  // direct balance edit and lone ledger entry are both denied
   await assertFails(updateDoc(doc(as('mgr1'), 'spare_parts/p1'), { quantityOnHand: 50, updatedAt: ts() }));
-  await assertSucceeds(updateDoc(doc(as('mgr1'), 'spare_parts/p1'), { reorderLevel: 2, updatedAt: ts() }));
+  await assertFails(addDoc(collection(as('mgr1'), 'stock_movements'), movement({ performedById: 'mgr1', type: 'in', workOrderId: undefined, balanceAfter: 6 })));
+  await assertSucceeds(stockOp(as('mgr1'), { type: 'in', quantity: 3, balanceAfter: 8, uid: 'mgr1', over: { workOrderId: undefined } }));
+  await assertFails(stockOp(as('mgr1'), { type: 'in', quantity: 3, balanceAfter: 9, uid: 'mgr1', over: { workOrderId: undefined } })); // wrong arithmetic
+  await assertSucceeds(stockOp(as('admin1'), { type: 'out', quantity: 2, balanceAfter: 6, uid: 'admin1', over: { workOrderId: undefined } }));
+  await assertFails(stockOp(as('mgr1'), { type: 'out', quantity: 7, balanceAfter: -1, uid: 'mgr1', over: { workOrderId: undefined } })); // negative stock
+  await assertFails(stockOp(as('mgr1'), { type: 'adjustment', quantity: 1, balanceAfter: 5, uid: 'mgr1', over: { workOrderId: undefined } })); // no note
+  await assertSucceeds(stockOp(as('mgr1'), { type: 'adjustment', quantity: 1, balanceAfter: 5, uid: 'mgr1', over: { workOrderId: undefined, note: 'Sayım düzeltmesi' } }));
+  // a stale write (computed from an old balance) is rejected by the server arithmetic
+  await assertFails(stockOp(as('mgr1'), { type: 'in', quantity: 3, balanceAfter: 5, uid: 'mgr1', over: { workOrderId: undefined } }));
+  await assertFails(stockOp(as('op1'), { type: 'in', quantity: 1, balanceAfter: 6, uid: 'op1', over: { workOrderId: undefined } }));
+});
+
+test('stock ledger is append-only and role scoped', async () => {
+  await startWo();
+  await assertSucceeds(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 4, uid: 'tech1' }));
+  await assertFails(stockOp(as('tech2'), { type: 'out', quantity: 1, balanceAfter: 3, uid: 'tech2' })); // not assigned
+  await assertFails(stockOp(as('tech1'), { type: 'in', quantity: 1, balanceAfter: 5, uid: 'tech1' })); // technician cannot add stock
+  await assertFails(stockOp(as('tech1'), { type: 'out', quantity: 0, balanceAfter: 4, uid: 'tech1' }));
+  // a technician cannot edit the catalog or set the balance alone
+  await assertFails(updateDoc(doc(as('tech1'), 'spare_parts/p1'), { quantityOnHand: 99, updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('tech1'), 'spare_parts/p1'), { reorderLevel: 9, updatedAt: ts() }));
+  const mref = doc(collection(as('mgr1'), 'stock_movements'));
+  const db = as('mgr1');
+  const batch = writeBatch(db);
+  batch.set(doc(db, mref.path), movement({ performedById: 'mgr1', type: 'in', workOrderId: undefined, quantity: 2, balanceAfter: 6 }));
+  batch.update(doc(db, 'spare_parts/p1'), { quantityOnHand: 6, lastMovementId: mref.id, updatedAt: ts() });
+  await assertSucceeds(batch.commit());
+  await assertFails(updateDoc(doc(as('admin1'), mref.path), { quantity: 9, updatedAt: ts() }));
+  await assertFails(deleteDoc(doc(as('admin1'), mref.path)));
+  await assertFails(getDoc(doc(as('op1'), mref.path)));
+  await assertFails(getDoc(doc(as('tech1'), mref.path))); // someone else's movement
+});
+
+test('technician consumption needs assigned work that is in progress', async () => {
+  // wo1 is only "assigned" (not started)
+  await assertFails(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 4, uid: 'tech1' }));
+  await startWo();
+  await assertSucceeds(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 4, uid: 'tech1' }));
+  await assertFails(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 3, uid: 'tech1', over: { workOrderId: undefined } })); // no work order
+});
+
+test('spare part catalog: staff create at zero stock, edits keep the balance (P10)', async () => {
+  const base = { name: 'Yeni', code: 'N1', unit: 'adet', quantityOnHand: 0, reorderLevel: 2, isActive: true, createdAt: ts(), updatedAt: ts() };
+  await assertSucceeds(setDoc(doc(as('mgr1'), 'spare_parts/n1'), base));
+  await assertFails(setDoc(doc(as('mgr1'), 'spare_parts/n2'), { ...base, quantityOnHand: 10 })); // opening stock must be a movement
+  await assertFails(setDoc(doc(as('tech1'), 'spare_parts/n3'), base));
+  await assertSucceeds(updateDoc(doc(as('mgr1'), 'spare_parts/n1'), { reorderLevel: 4, isActive: false, updatedAt: ts() }));
+  await assertFails(deleteDoc(doc(as('mgr1'), 'spare_parts/n1')));
+  await assertSucceeds(getDoc(doc(as('tech1'), 'spare_parts/p1')));
   await assertFails(getDoc(doc(as('op1'), 'spare_parts/p1')));
 });
 

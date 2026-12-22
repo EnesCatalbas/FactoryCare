@@ -309,6 +309,7 @@ class FakeMaintenanceRepository implements MaintenanceRepository {
         workOrderId: woId,
         planId: planId,
         durationMinutes: input.durationMinutes,
+        usedPartIds: input.usedPartIds,
         machineCodeSnapshot: 'M-1',
       ),
     );

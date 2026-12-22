@@ -8,6 +8,8 @@ import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
 import '../../faults/presentation/fault_chips.dart';
+import '../../inventory/presentation/inventory_widgets.dart';
+import '../../inventory/providers/inventory_providers.dart';
 import '../../maintenance/providers/maintenance_providers.dart';
 import '../data/work_order_validation.dart';
 import '../models/work_order.dart';
@@ -356,6 +358,12 @@ class _ContentState extends ConsumerState<_Content> {
               ),
           ],
         ),
+        if ((o.status == WorkOrderStatus.inProgress ||
+                o.status == WorkOrderStatus.completed) &&
+            (isStaff || isAssignee)) ...[
+          const SizedBox(height: Spacing.lg),
+          _PartsCard(orderId: o.id),
+        ],
         if (o.status == WorkOrderStatus.completed &&
             (isStaff || isAssignee)) ...[
           const SizedBox(height: Spacing.lg),
@@ -531,6 +539,62 @@ class _MaintenanceRecordCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Spare parts consumed on this work order (ledger entries) + consumption entry.
+class _PartsCard extends ConsumerWidget {
+  const _PartsCard({required this.orderId});
+  final String orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final moves = ref.watch(workOrderMovementsProvider(orderId));
+    final labels = ref.watch(partLabelsProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Kullanılan parçalar',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: Spacing.xs),
+        moves.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => Row(
+            children: [
+              const Expanded(
+                child: WarningBanner('Parça kullanımı alınamadı.'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    ref.invalidate(workOrderMovementsProvider(orderId)),
+                child: const Text('Tekrar dene'),
+              ),
+            ],
+          ),
+          data: (list) => list.isEmpty
+              ? const Text('Bu iş emrinde henüz parça kullanımı kaydedilmedi.')
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final m in list)
+                      Text(
+                        '• ${labels?[m.sparePartId] ?? 'Yedek parça'} — ${movementSummary(m)}',
+                      ),
+                  ],
+                ),
+        ),
+        const SizedBox(height: Spacing.xs),
+        OutlinedButton.icon(
+          onPressed: () => context.go(
+            '/inventory/movements/new?workOrderId=$orderId&type=out',
+          ),
+          icon: const Icon(Icons.outbox_outlined),
+          label: const Text('Parça kullan'),
         ),
       ],
     );
