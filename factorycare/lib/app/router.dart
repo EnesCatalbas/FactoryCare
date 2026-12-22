@@ -17,6 +17,12 @@ import '../features/faults/models/fault_report.dart';
 import '../features/faults/presentation/fault_create_screen.dart';
 import '../features/faults/presentation/fault_detail_screen.dart';
 import '../features/faults/presentation/fault_list_screen.dart';
+import '../features/maintenance/models/maintenance.dart';
+import '../features/maintenance/presentation/plan_detail_screen.dart';
+import '../features/maintenance/presentation/plan_form_screen.dart';
+import '../features/maintenance/presentation/plan_list_screen.dart';
+import '../features/maintenance/presentation/record_form_screen.dart';
+import '../features/maintenance/presentation/record_list_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
 import '../features/work_orders/models/work_order.dart';
 import '../features/work_orders/presentation/work_order_create_screen.dart';
@@ -171,7 +177,51 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _placeholder(AppDestinations.maintenancePlans),
+          GoRoute(
+            path: AppDestinations.maintenancePlans.route,
+            builder: (_, state) => PlanListScreen(
+              key: ValueKey(state.uri.query),
+              initialFilters: PlanFilters.fromQuery(state.uri.queryParameters),
+            ),
+            routes: [
+              // Static segments must stay before ':id'.
+              GoRoute(
+                path: 'new',
+                builder: (_, state) => PlanFormScreen(
+                  machineId: state.uri.queryParameters['machineId'],
+                ),
+              ),
+              GoRoute(
+                path: 'records',
+                builder: (_, state) => RecordListScreen(
+                  key: ValueKey(state.uri.query),
+                  initialFilters: RecordFilters.fromQuery(
+                    state.uri.queryParameters,
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: 'record/new',
+                builder: (_, state) => RecordFormScreen(
+                  workOrderId: state.uri.queryParameters['workOrderId'],
+                  planId: state.uri.queryParameters['planId'],
+                  machineId: state.uri.queryParameters['machineId'],
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    PlanDetailScreen(planId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, state) =>
+                        PlanFormScreen(planId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _placeholder(AppDestinations.inventory),
           _placeholder(AppDestinations.reports),
           _placeholder(AppDestinations.users),

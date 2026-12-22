@@ -142,7 +142,7 @@ class _ContentState extends ConsumerState<_Content> {
               (
                 icon: Icons.history,
                 label: 'Bakım geçmişi',
-                route: '/reports?metric=maintenance-history&machineId=${m.id}',
+                route: '/maintenance-plans/records?machineId=${m.id}',
               ),
             ]
             .where(

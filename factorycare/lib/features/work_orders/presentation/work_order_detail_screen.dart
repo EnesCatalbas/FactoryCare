@@ -8,6 +8,7 @@ import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
 import '../../faults/presentation/fault_chips.dart';
+import '../../maintenance/providers/maintenance_providers.dart';
 import '../data/work_order_validation.dart';
 import '../models/work_order.dart';
 import '../providers/work_order_providers.dart';
@@ -355,6 +356,11 @@ class _ContentState extends ConsumerState<_Content> {
               ),
           ],
         ),
+        if (o.status == WorkOrderStatus.completed &&
+            (isStaff || isAssignee)) ...[
+          const SizedBox(height: Spacing.lg),
+          _MaintenanceRecordCard(orderId: o.id),
+        ],
         if (isAssignee && o.status == WorkOrderStatus.assigned) ...[
           const SizedBox(height: Spacing.md),
           BusyButton(busy: _busy, onPressed: _start, label: 'İşi başlat'),
@@ -465,6 +471,67 @@ class _ContentState extends ConsumerState<_Content> {
           ),
         ],
         const SizedBox(height: Spacing.xl),
+      ],
+    );
+  }
+}
+
+/// Completed work becomes one durable maintenance record (screen 19).
+class _MaintenanceRecordCard extends ConsumerWidget {
+  const _MaintenanceRecordCard({required this.orderId});
+  final String orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final record = ref.watch(workOrderRecordProvider(orderId));
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Bakım kaydı', style: theme.textTheme.titleMedium),
+        const SizedBox(height: Spacing.xs),
+        record.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => Row(
+            children: [
+              const Expanded(
+                child: WarningBanner('Bakım kaydı durumu alınamadı.'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    ref.invalidate(workOrderRecordProvider(orderId)),
+                child: const Text('Tekrar dene'),
+              ),
+            ],
+          ),
+          data: (r) => r != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Bu iş için bakım kaydı oluşturuldu: ${r.summary}'),
+                    TextButton(
+                      onPressed: () => context.go(
+                        '/maintenance-plans/records?machineId=${r.machineId}',
+                      ),
+                      child: const Text('Bakım geçmişini aç'),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Bu iş için henüz bakım kaydı oluşturulmadı.'),
+                    const SizedBox(height: Spacing.xs),
+                    FilledButton.icon(
+                      onPressed: () => context.go(
+                        '/maintenance-plans/record/new?workOrderId=$orderId',
+                      ),
+                      icon: const Icon(Icons.task_alt),
+                      label: const Text('Bakım kaydı oluştur'),
+                    ),
+                  ],
+                ),
+        ),
       ],
     );
   }

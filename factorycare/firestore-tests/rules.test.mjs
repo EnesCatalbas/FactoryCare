@@ -422,14 +422,72 @@ test('spare part balance cannot be edited directly', async () => {
   await assertFails(getDoc(doc(as('op1'), 'spare_parts/p1')));
 });
 
-test('maintenance records: technician only for assigned work; no deletes', async () => {
-  const rec = (over = {}) => clean({ machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: ts(), summary: 'Done', createdAt: ts(), updatedAt: ts(), ...over });
-  await assertSucceeds(addDoc(collection(as('tech1'), 'maintenance_records'), rec()));
-  await assertFails(addDoc(collection(as('tech2'), 'maintenance_records'), rec({ performedById: 'tech2' })));
-  await assertFails(addDoc(collection(as('op1'), 'maintenance_records'), rec({ performedById: 'op1' })));
-  const r = await addDoc(collection(as('mgr1'), 'maintenance_records'), rec({ performedById: 'mgr1', workOrderId: undefined }));
+const seedPlan = (over = {}) => env.withSecurityRulesDisabled(async (c) => {
+  await setDoc(doc(c.firestore(), 'maintenance_plans/mp1'), { name: 'P', machineId: 'm1', intervalDays: 30, nextDueAt: Timestamp.fromMillis(Date.now() - 1000), status: 'active', createdById: 'mgr1', createdAt: Timestamp.now(), updatedAt: Timestamp.now(), ...over });
+});
+
+const completeWo = (id = 'wo1') => env.withSecurityRulesDisabled(async (c) => {
+  await updateDoc(doc(c.firestore(), `work_orders/${id}`), { status: 'completed', startedAt: Timestamp.now(), completedAt: Timestamp.now(), completionSummary: 'x' });
+});
+
+test('maintenance records: technician only for assigned completed work; one per work order; no deletes', async () => {
+  const rec = (over = {}) => clean({ machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: Timestamp.now(), summary: 'Done', createdAt: ts(), updatedAt: ts(), ...over });
+  const at = (db, id, data) => setDoc(doc(db, `maintenance_records/${id}`), data);
+  await assertFails(at(as('tech1'), 'wo_wo1', rec()));                           // work order not completed yet
+  await completeWo();
+  await seedPlan();
+  await assertSucceeds(at(as('tech1'), 'wo_wo1', rec()));
+  await assertFails(at(as('tech1'), 'wo_wo1', rec()));                           // duplicate (update path denies)
+  await assertFails(addDoc(collection(as('tech1'), 'maintenance_records'), rec())); // wrong id for a work-order record
+  await assertFails(at(as('mgr1'), 'wo_wo1', rec({ performedById: 'mgr1' })));   // manager cannot duplicate either
+  await assertFails(at(as('tech2'), 'wo_wo1', rec({ performedById: 'tech2' })));
+  await assertFails(at(as('op1'), 'wo_wo1', rec({ performedById: 'op1' })));
+  await assertFails(addDoc(collection(as('tech1'), 'maintenance_records'), rec({ workOrderId: undefined }))); // technician needs assigned work
+  await assertFails(addDoc(collection(as('tech1'), 'maintenance_records'), rec({ planId: 'mp1' })));            // technician cannot touch plans
+  await assertFails(at(as('mgr1'), 'wo_x', rec({ performedById: 'mgr1', machineId: 'nope' })));
+  await assertFails(addDoc(collection(as('mgr1'), 'maintenance_records'), rec({ performedById: 'mgr1', workOrderId: undefined, performedAt: Timestamp.fromMillis(Date.now() + 3600e3) }))); // future
+  const r = await assertSucceeds(addDoc(collection(as('mgr1'), 'maintenance_records'), rec({ performedById: 'mgr1', workOrderId: undefined, planId: 'mp1' })));
   await assertSucceeds(updateDoc(doc(as('mgr1'), r.path), { summary: 'Corrected', updatedAt: ts() }));
   await assertFails(updateDoc(doc(as('mgr1'), r.path), { performedById: 'x', updatedAt: ts() }));
   await assertFails(deleteDoc(doc(as('admin1'), r.path)));
   await assertFails(getDoc(doc(as('op1'), r.path)));
+});
+
+const planDoc = (over = {}) => ({ name: 'Yağlama', machineId: 'm1', intervalDays: 30, nextDueAt: Timestamp.fromMillis(Date.now() + 864e5), status: 'active', createdById: 'mgr1', createdAt: ts(), updatedAt: ts(), ...over });
+
+test('maintenance plans: staff manage, status flow, technician read only (P09)', async () => {
+  const mgr = as('mgr1');
+  await assertSucceeds(setDoc(doc(mgr, 'maintenance_plans/p9'), planDoc()));
+  await assertFails(setDoc(doc(mgr, 'maintenance_plans/p10'), planDoc({ intervalDays: 0 })));
+  await assertFails(setDoc(doc(mgr, 'maintenance_plans/p11'), planDoc({ machineId: 'nope' })));
+  await assertFails(setDoc(doc(mgr, 'maintenance_plans/p12'), planDoc({ name: ' ' })));
+  await assertFails(setDoc(doc(as('tech1'), 'maintenance_plans/p13'), planDoc({ createdById: 'tech1' })));
+  await assertFails(setDoc(doc(as('op1'), 'maintenance_plans/p14'), planDoc({ createdById: 'op1' })));
+  await assertSucceeds(getDoc(doc(as('tech1'), 'maintenance_plans/p9')));
+  await assertFails(getDoc(doc(as('op1'), 'maintenance_plans/p9')));
+  const ref = doc(mgr, 'maintenance_plans/p9');
+  await assertSucceeds(updateDoc(ref, { intervalDays: 45, updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref, { status: 'paused', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref, { status: 'active', updatedAt: ts() }));
+  await assertFails(updateDoc(ref, { machineId: 'm2x', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref, { status: 'retired', updatedAt: ts() }));
+  await assertFails(updateDoc(ref, { status: 'active', updatedAt: ts() }));      // retired is terminal
+  await assertFails(updateDoc(doc(as('tech1'), 'maintenance_plans/p9'), { status: 'paused', updatedAt: ts() }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('maintenance record against a paused plan is denied; completing updates the plan (P09)', async () => {
+  await seedPlan();
+  const mgr = as('mgr1');
+  const rec = (over = {}) => clean({ machineId: 'm1', performedById: 'mgr1', planId: 'mp1', performedAt: Timestamp.now(), summary: 'Done', createdAt: ts(), updatedAt: ts(), ...over });
+  await assertSucceeds(addDoc(collection(mgr, 'maintenance_records'), rec()));
+  // The plan's next due date moves forward after a completed maintenance.
+  await assertSucceeds(updateDoc(doc(mgr, 'maintenance_plans/mp1'), { lastCompletedAt: Timestamp.now(), nextDueAt: Timestamp.fromMillis(Date.now() + 30 * 864e5), updatedAt: ts() }));
+  await assertSucceeds(updateDoc(doc(mgr, 'maintenance_plans/mp1'), { status: 'paused', updatedAt: ts() }));
+  await assertFails(addDoc(collection(mgr, 'maintenance_records'), rec()));
+  const q = (db, ...c) => getDocs(query(collection(db, 'maintenance_records'), ...c));
+  await assertSucceeds(q(as('tech1'), where('performedById', '==', 'tech1')));
+  await assertFails(q(as('tech1')));
+  await assertSucceeds(q(mgr, where('machineId', '==', 'm1')));
+  await assertSucceeds(q(mgr, where('planId', '==', 'mp1')));
 });

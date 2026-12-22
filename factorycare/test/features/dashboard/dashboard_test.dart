@@ -305,7 +305,7 @@ void main() {
         'Açık iş emri': ('/work-orders', 'Filtreye uygun iş emri bulunamadı.'),
         'Bekleyen bakım': (
           '/maintenance-plans',
-          'Bakım Planları bölümü henüz hazır değil.',
+          'Filtreye uygun bakım planı bulunamadı.',
         ),
         'Tamamlanan bakım (30 gün)': (
           '/reports',

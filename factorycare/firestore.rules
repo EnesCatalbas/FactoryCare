@@ -489,13 +489,21 @@ service cloud.firestore {
         && optTimestamp(d, 'lastCompletedAt') && optString(d, 'description');
     }
 
+    // Plan status: active <> paused; active/paused > retired (terminal).
+    function planTransitionOk(from, to) {
+      return from == to
+        || (from == 'active' && to in ['paused', 'retired'])
+        || (from == 'paused' && to in ['active', 'retired']);
+    }
+
     match /maintenance_plans/{id} {
       allow read: if isStaff() || isTechnician();
       allow create: if isStaff() && planOk(request.resource.data)
                     && request.resource.data.createdById == request.auth.uid
                     && createStamps(request.resource.data);
       allow update: if isStaff() && planOk(request.resource.data)
-                    && unchanged('createdById')
+                    && unchanged('createdById') && unchanged('machineId')
+                    && planTransitionOk(resource.data.status, request.resource.data.status)
                     && updateStamps(request.resource.data);
       allow delete: if false;
     }
@@ -510,8 +518,13 @@ service cloud.firestore {
         && nonEmpty(d.summary)
         && d.performedAt is timestamp
         && d.performedById == request.auth.uid
+        // Not in the future (5 minutes of client clock skew tolerated).
+        && d.performedAt <= request.time + duration.value(5, 'm')
         && docExists('machines', d.machineId)
         && optRef(d, 'planId', 'maintenance_plans')
+        // Records are written against an active plan only.
+        && (!(d.get('planId', null) is string)
+            || get(/databases/$(database)/documents/maintenance_plans/$(d.planId)).data.status == 'active')
         && (!('durationMinutes' in d) || d.durationMinutes == null
             || (d.durationMinutes is int && d.durationMinutes >= 0))
         && (!('usedPartIds' in d) || d.usedPartIds is list)
@@ -525,12 +538,19 @@ service cloud.firestore {
                       && (resource.data.performedById == request.auth.uid
                           || assignedToMe(resource.data.get('workOrderId', null))));
 
+      // One record per completed work order: its id is fixed to 'wo_<workOrderId>',
+      // and an existing id can only go through the (summary-only) update rule.
       allow create: if recordOk(request.resource.data)
+                    && (!(request.resource.data.get('workOrderId', null) is string)
+                        || (id == 'wo_' + request.resource.data.workOrderId
+                            && exists(/databases/$(database)/documents/work_orders/$(request.resource.data.workOrderId))
+                            && workOrderOf(request.resource.data.workOrderId).machineId
+                               == request.resource.data.machineId
+                            && workOrderOf(request.resource.data.workOrderId).status == 'completed'))
                     && (isStaff()
                         || (isTechnician()
-                            && assignedToMe(request.resource.data.get('workOrderId', null))
-                            && workOrderOf(request.resource.data.workOrderId).machineId
-                               == request.resource.data.machineId));
+                            && !('planId' in request.resource.data)
+                            && assignedToMe(request.resource.data.get('workOrderId', null))));
 
       // History is immutable except a manager/admin summary correction.
       allow update: if isStaff()
