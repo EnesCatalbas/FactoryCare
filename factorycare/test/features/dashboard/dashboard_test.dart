@@ -299,7 +299,7 @@ void main() {
       GoRouter router() =>
           GoRouter.of(tester.element(find.byType(Scaffold).first));
       final targets = {
-        'Toplam makine': ('/machines', 'Makineler bölümü henüz hazır değil.'),
+        'Toplam makine': ('/machines', 'Henüz makine kaydı yok.'),
         'Açık arıza': ('/faults', 'Arızalar bölümü henüz hazır değil.'),
         'Kritik arıza': ('/faults', 'Arızalar bölümü henüz hazır değil.'),
         'Açık iş emri': (

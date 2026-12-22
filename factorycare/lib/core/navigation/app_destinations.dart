@@ -100,6 +100,12 @@ abstract final class AppDestinations {
     roles: {RoleIds.admin},
   );
 
+  /// Create/edit routes that only Admin/Manager may open (UX guard; Rules enforce).
+  static final _staffOnlyRoutes = [
+    RegExp(r'^/machines/new$'),
+    RegExp(r'^/machines/[^/]+/edit$'),
+  ];
+
   /// All destinations in menu order.
   static const all = [
     dashboard,
@@ -130,6 +136,11 @@ abstract final class AppDestinations {
   /// destination (profile, settings, access-denied, ...) are open to every
   /// signed-in user.
   static bool canAccess(String roleId, String location) {
+    for (final pattern in _staffOnlyRoutes) {
+      if (pattern.hasMatch(location)) {
+        return roleId == RoleIds.admin || roleId == RoleIds.maintenanceManager;
+      }
+    }
     final d = forLocation(location);
     return d == null || d.visibleTo(roleId);
   }

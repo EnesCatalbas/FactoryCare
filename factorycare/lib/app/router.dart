@@ -13,6 +13,9 @@ import '../features/auth/presentation/settings_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/machines/presentation/machine_detail_screen.dart';
+import '../features/machines/presentation/machine_form_screen.dart';
+import '../features/machines/presentation/machine_list_screen.dart';
 import 'app_shell.dart';
 
 const _publicRoutes = {'/login', '/register', '/forgot-password'};
@@ -90,7 +93,30 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppDestinations.dashboard.route,
             builder: (_, _) => const DashboardScreen(),
           ),
-          _placeholder(AppDestinations.machines),
+          GoRoute(
+            path: AppDestinations.machines.route,
+            builder: (_, _) => const MachineListScreen(),
+            routes: [
+              // 'new' must stay before ':id'.
+              GoRoute(
+                path: 'new',
+                builder: (_, _) => const MachineFormScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    MachineDetailScreen(machineId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, state) => MachineFormScreen(
+                      machineId: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _placeholder(AppDestinations.faults),
           _placeholder(AppDestinations.workOrders),
           _placeholder(AppDestinations.maintenancePlans),

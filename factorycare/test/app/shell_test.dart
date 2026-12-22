@@ -92,7 +92,7 @@ void main() {
       await pumpApp(tester, signedInAs('operator'));
       await tester.tap(inBottomBar('Makineler'));
       await tester.pumpAndSettle();
-      expect(find.text('Makineler bölümü henüz hazır değil.'), findsOneWidget);
+      expect(find.text('Ara (kod veya ad başlangıcı)'), findsOneWidget);
       await tester.tap(inBottomBar('Panel'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Hoş geldiniz'), findsOneWidget);

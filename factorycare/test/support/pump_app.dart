@@ -2,18 +2,22 @@ import 'package:factorycare/app/app.dart';
 import 'package:factorycare/features/auth/models/app_user.dart';
 import 'package:factorycare/features/auth/providers/auth_providers.dart';
 import 'package:factorycare/features/dashboard/providers/dashboard_providers.dart';
+import 'package:factorycare/features/machines/providers/machine_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_dashboard_repository.dart';
+import 'fake_machine_repositories.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
   Future<void> Function()? init,
   FakeDashboardRepository? dashboard,
+  FakeMachineRepository? machines,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -22,6 +26,7 @@ Future<void> pumpApp(
         dashboardRepositoryProvider.overrideWithValue(
           dashboard ?? FakeDashboardRepository(),
         ),
+        ..._machineOverrides(machines),
       ],
       child: FactoryCareApp(firebaseInitializer: init ?? () async {}),
     ),
@@ -68,4 +73,12 @@ Future<void> pumpAppNoSettle(
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
+}
+
+List<Override> _machineOverrides(FakeMachineRepository? machines) {
+  final repo = machines ?? FakeMachineRepository();
+  return [
+    machineRepositoryProvider.overrideWithValue(repo),
+    referenceRepositoryProvider.overrideWithValue(repo.refs),
+  ];
 }

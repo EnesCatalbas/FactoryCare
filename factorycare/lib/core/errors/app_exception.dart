@@ -27,6 +27,19 @@ class AppException implements Exception {
   String toString() => 'AppException($kind)';
 }
 
+/// A write rejected by pre-write validation. [fieldErrors] maps a form field
+/// key (e.g. `code`, `productionLineId`) to a Turkish message so forms can show
+/// the problem next to the field.
+class ValidationException extends AppException {
+  const ValidationException(this.fieldErrors, [String? message])
+    : super(
+        AppErrorKind.validation,
+        message ?? 'Lütfen işaretli alanları düzeltin.',
+      );
+
+  final Map<String, String> fieldErrors;
+}
+
 /// Maps Firestore/Firebase SDK errors to [AppException]. Only the error code is
 /// logged (no document data or personal information).
 AppException mapFirestoreError(Object error) {

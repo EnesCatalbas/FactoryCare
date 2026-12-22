@@ -20,3 +20,11 @@ FR-MACHINE-001; rol bazlı create/update/read, hat/kategori referans validasyonu
 
 ## Bağımlılıklar
 P02/P04 Auth ve ortak Firestore yapısı; P07 arıza bildirimi ve P09 bakım makine kaydı seçimine bağlıdır.
+
+## P06 uygulama notları
+- Durum değerleri: `operational` (Çalışıyor), `under_maintenance` (Bakımda), `out_of_service` (Hizmet dışı), `inactive` (Devre dışı). Makine silinmez; “Devre dışı bırak” durumu `inactive` yapar, “Yeniden etkinleştir” `operational` yapar. Firestore Rules enum'u zorlar.
+- Kod benzersizliği Rules ile doğrulanamaz; repository yazmadan önce `code` sorgusu yapar (büyük harfe normalize). Eşzamanlı iki yazımda yarış penceresi kalır (bilinen sınır).
+- Liste: ad sırasına göre sayfalı (20), hat/durum filtreli; arama kod veya ad **başlangıcı** ile sınırlı sorgudur (alt dizi araması yoktur).
+- Rota koruması: `/machines/new` ve `/machines/:id/edit` yalnız Admin/Manager; asıl yetki Rules'tadır.
+- Referans veri (fabrika, bölüm, hat, kategori) makine formundan satır içi eklenebilir; düzenleme/devre dışı bırakma ekranı bu fazda yoktur.
+- Detaydaki geçmiş bağlantıları (`/faults?machineId=`, `/work-orders?machineId=`, `/maintenance-plans?machineId=`, `/reports?...`) hedef modüller (P07+) gelene kadar yer tutucu ekranlara gider; filtreyi o fazlar uygular.

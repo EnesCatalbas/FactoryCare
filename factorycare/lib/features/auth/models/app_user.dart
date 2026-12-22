@@ -40,6 +40,11 @@ class AppUser {
   final String? jobTitle;
 
   bool get isActive => status == statusActive;
+
+  /// Admin or Maintenance Manager (operational management roles). UI convenience
+  /// only; Firestore Rules decide.
+  bool get isStaff =>
+      roleId == RoleIds.admin || roleId == RoleIds.maintenanceManager;
   bool get hasValidRole => RoleIds.all.contains(roleId);
 
   String get roleLabel => switch (roleId) {

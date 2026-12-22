@@ -275,14 +275,18 @@ service cloud.firestore {
     }
 
     // --------------------------------------------------------------- machines
-    // Machine status enum is defined in the machine module (P06); here it is only
-    // required to be a non-empty string.
+    // Machine status values (docs/modules/machine-management.md). A machine is
+    // never deleted; deactivation sets status to 'inactive'.
+    function machineStatusOk(v) {
+      return v in ['operational', 'under_maintenance', 'out_of_service', 'inactive'];
+    }
+
     function machineOk(d) {
       return keysAre(d,
                ['name', 'code', 'productionLineId', 'categoryId', 'status',
                 'createdAt', 'updatedAt'],
                ['manufacturer', 'model', 'serialNumber', 'commissionedAt', 'notes'])
-        && nonEmpty(d.name) && nonEmpty(d.code) && nonEmpty(d.status)
+        && nonEmpty(d.name) && nonEmpty(d.code) && machineStatusOk(d.status)
         && docExists('production_lines', d.productionLineId)
         && docExists('machine_categories', d.categoryId)
         && optString(d, 'manufacturer') && optString(d, 'model')

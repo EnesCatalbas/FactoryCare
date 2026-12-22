@@ -42,7 +42,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'factories/f1'), { name: 'F', code: 'F1', isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     await setDoc(doc(db, 'production_lines/l1'), { name: 'L', code: 'L1', factoryId: 'f1', isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     await setDoc(doc(db, 'machine_categories/c1'), { name: 'C', code: 'C1', isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
-    await setDoc(doc(db, 'machines/m1'), { name: 'M', code: 'M1', productionLineId: 'l1', categoryId: 'c1', status: 'running', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+    await setDoc(doc(db, 'machines/m1'), { name: 'M', code: 'M1', productionLineId: 'l1', categoryId: 'c1', status: 'operational', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     await setDoc(doc(db, 'fault_reports/fr1'), { machineId: 'm1', reporterId: 'op1', title: 'T', description: 'D', priority: 'normal', status: 'open', reportedAt: Timestamp.now(), createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     await setDoc(doc(db, 'work_orders/wo1'), { title: 'W', machineId: 'm1', sourceFaultReportId: 'fr1', assignedTechnicianId: 'tech1', createdById: 'mgr1', priority: 'normal', status: 'assigned', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     await setDoc(doc(db, 'spare_parts/p1'), { name: 'P', code: 'P1', unit: 'adet', quantityOnHand: 5, reorderLevel: 1, isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
@@ -201,12 +201,42 @@ test('P05 dashboard count queries: scoped queries pass, unscoped ones are denied
 test('machines: all active users read, only Admin/Manager write', async () => {
   await assertSucceeds(getDoc(doc(as('op1'), 'machines/m1')));
   await assertSucceeds(getDoc(doc(as('tech1'), 'machines/m1')));
-  const m = { name: 'New', code: 'M2', productionLineId: 'l1', categoryId: 'c1', status: 'running', createdAt: ts(), updatedAt: ts() };
+  const m = { name: 'New', code: 'M2', productionLineId: 'l1', categoryId: 'c1', status: 'operational', createdAt: ts(), updatedAt: ts() };
   await assertFails(setDoc(doc(as('op1'), 'machines/m2'), m));
   await assertFails(setDoc(doc(as('tech1'), 'machines/m2'), m));
   await assertSucceeds(setDoc(doc(as('mgr1'), 'machines/m2'), m));
   await assertFails(setDoc(doc(as('admin1'), 'machines/m3'), { ...m, productionLineId: 'missing' }));
   await assertFails(deleteDoc(doc(as('admin1'), 'machines/m1')));
+});
+
+test('machines: status enum, optional fields and deactivation (P06)', async () => {
+  const mgr = as('mgr1');
+  const m = { name: 'Press', code: 'PRS-1', productionLineId: 'l1', categoryId: 'c1', status: 'operational', createdAt: ts(), updatedAt: ts() };
+  await assertFails(setDoc(doc(mgr, 'machines/s1'), { ...m, status: 'running' }));       // not in enum
+  await assertFails(setDoc(doc(mgr, 'machines/s2'), { ...m, name: '' }));                // empty name
+  await assertFails(setDoc(doc(mgr, 'machines/s3'), { ...m, categoryId: 'missing' }));   // missing category
+  await assertFails(setDoc(doc(mgr, 'machines/s4'), { ...m, photoUrl: 'x' }));           // no file/image fields
+  for (const status of ['operational', 'under_maintenance', 'out_of_service', 'inactive']) {
+    await assertSucceeds(setDoc(doc(mgr, `machines/ok-${status}`), { ...m, status }));
+  }
+  await assertSucceeds(setDoc(doc(mgr, 'machines/full'), { ...m, manufacturer: 'ACME', model: 'X', serialNumber: '1', notes: 'n', commissionedAt: Timestamp.now() }));
+  // Deactivate (update status only) by manager; operator/technician cannot.
+  await assertSucceeds(updateDoc(doc(mgr, 'machines/m1'), { status: 'inactive', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('op1'), 'machines/m1'), { status: 'inactive', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('tech1'), 'machines/m1'), { status: 'inactive', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(mgr, 'machines/m1'), { status: 'bogus', updatedAt: ts() }));
+});
+
+test('reference data: staff create, others denied, line needs an existing factory (P06)', async () => {
+  const base = { name: 'X', code: 'X1', isActive: true, createdAt: ts(), updatedAt: ts() };
+  await assertSucceeds(setDoc(doc(as('admin1'), 'factories/f2'), base));
+  await assertSucceeds(setDoc(doc(as('mgr1'), 'machine_categories/c2'), base));
+  await assertFails(setDoc(doc(as('op1'), 'factories/f3'), base));
+  await assertFails(setDoc(doc(as('tech1'), 'machine_categories/c3'), base));
+  await assertSucceeds(setDoc(doc(as('mgr1'), 'production_lines/l2'), { ...base, factoryId: 'f1' }));
+  await assertFails(setDoc(doc(as('mgr1'), 'production_lines/l3'), { ...base, factoryId: 'nope' }));
+  await assertFails(deleteDoc(doc(as('admin1'), 'factories/f1')));
+  await assertSucceeds(getDoc(doc(as('op1'), 'production_lines/l1')));
 });
 
 // ------------------------------------------------------------ faults
