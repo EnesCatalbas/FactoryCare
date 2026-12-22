@@ -18,6 +18,10 @@ import '../features/faults/presentation/fault_create_screen.dart';
 import '../features/faults/presentation/fault_detail_screen.dart';
 import '../features/faults/presentation/fault_list_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
+import '../features/work_orders/models/work_order.dart';
+import '../features/work_orders/presentation/work_order_create_screen.dart';
+import '../features/work_orders/presentation/work_order_detail_screen.dart';
+import '../features/work_orders/presentation/work_order_list_screen.dart';
 import '../features/machines/presentation/machine_form_screen.dart';
 import '../features/machines/presentation/machine_list_screen.dart';
 import 'app_shell.dart';
@@ -143,7 +147,30 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _placeholder(AppDestinations.workOrders),
+          GoRoute(
+            path: AppDestinations.workOrders.route,
+            builder: (_, state) => WorkOrderListScreen(
+              key: ValueKey(state.uri.query),
+              initialFilters: WorkOrderFilters.fromQuery(
+                state.uri.queryParameters,
+              ),
+            ),
+            routes: [
+              // 'new' must stay before ':id'.
+              GoRoute(
+                path: 'new',
+                builder: (_, state) => WorkOrderCreateScreen(
+                  faultId: state.uri.queryParameters['faultId'],
+                  machineId: state.uri.queryParameters['machineId'],
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    WorkOrderDetailScreen(orderId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
           _placeholder(AppDestinations.maintenancePlans),
           _placeholder(AppDestinations.inventory),
           _placeholder(AppDestinations.reports),

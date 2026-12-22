@@ -20,3 +20,13 @@ FR-WORK-001: Manager atar, technician sınırlandırılmış update yapar, tarih
 
 ## Bağımlılıklar
 Auth/security P03, architecture P04, machine/fault P06–07; P09 maintenance record ve P10 stok tüketimi iş emrine bağlanır.
+
+## P08 uygulama notları
+- Akış Rules'ta zorlanır: Admin/Manager `open → assigned` (teknisyen atanınca) ve `open/assigned → cancelled`; `in_progress` ve `completed` yalnız atanan Technician tarafından (`assigned → in_progress`, `in_progress → completed`). `open` iş atanmamış olmalıdır; `assigned/in_progress/completed` teknisyen ister. Tamamlama `completedAt` (sunucu zamanı) ve özet ister. Başlamış iş iptal edilemez/yeniden atanamaz. Silme yoktur.
+- Yönetici güncellemesi yalnız planlama alanlarını (`title, priority, status, assignedTechnicianId, dueAt, description`) değiştirebilir; yürütme alanlarına (`startedAt/completedAt/completionSummary`) dokunamaz. Teknisyen planlama alanlarını değiştiremez.
+- Atama: yalnız aktif Technician (create ve atama değişiminde Rules + repository kontrolü). Sonradan devre dışı kalan teknisyen, yöneticinin işi iptal etmesini engellemez; ekranda uyarı gösterilir. Başlamış işte teknisyen değiştirilemez (bilinen sınır).
+- Eşzamanlılık: yazmalar transaction içinde mevcut durumu yeniden okur; beklenen durum değişmişse işlem reddedilir ve güncel hali yüklenir (sessiz üzerine yazma yok).
+- Arızadan oluşturma: `/work-orders/new?faultId=` — makine/öncelik/başlık/açıklama arızadan doldurulur, makine kodu snapshot'ı iş emrine yazılır, `sourceFaultReportId` bağlanır. Aynı arıza için iş emri varsa mevcutlar gösterilir ve “Yine de yeni iş emri aç” onayı istenir. Arıza durumu otomatik değişmez (yönetici triage ekranından günceller).
+- Operator, kendi arızasının detayında bağlı iş emirlerinin yalnız sınırlı özetini görür (başlık, durum, tamamlama özeti; teknisyen yok). İş emri detay ekranına erişemez.
+- Technician listesi `assignedTechnicianId == uid` ile sınırlıdır. Teknisyenin bağlı arızayı doğrudan okuması hâlâ yoktur; bağlam iş emrinin başlık/açıklama alanındadır.
+- Bakım kaydı ve parça tüketimi bağlantıları P09/P10'da eklenecektir (şu an uygulanmış değildir).

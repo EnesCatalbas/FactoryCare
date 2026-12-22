@@ -320,6 +320,69 @@ test('only managers create work orders; assignee must be a technician', async ()
   await assertSucceeds(addDoc(collection(as('mgr1'), 'work_orders'), { ...wo, status: 'assigned', assignedTechnicianId: 'tech1' }));
 });
 
+const woBase = (over = {}) => clean({ title: 'Yeni iş', machineId: 'm1', createdById: 'mgr1', priority: 'normal', status: 'open',
+  sourceFaultReportId: 'fr1', machineCodeSnapshot: 'M1', description: 'Açıklama', createdAt: ts(), updatedAt: ts(), ...over });
+
+test('work order create: staff only, active technician, no execution fields (P08)', async () => {
+  const mgr = as('mgr1');
+  await assertSucceeds(addDoc(collection(mgr, 'work_orders'), woBase()));
+  await assertSucceeds(addDoc(collection(as('admin1'), 'work_orders'), woBase({ createdById: 'admin1', status: 'assigned', assignedTechnicianId: 'tech2' })));
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ status: 'open', assignedTechnicianId: 'tech1' })));   // open must be unassigned
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ status: 'assigned' })));                              // assigned needs technician
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ status: 'assigned', assignedTechnicianId: 'off1' }))); // disabled/not technician
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ status: 'in_progress', assignedTechnicianId: 'tech1' })));
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ sourceFaultReportId: 'missing' })));
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ machineId: 'missing' })));
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ title: ' ' })));
+  await assertFails(addDoc(collection(as('tech1'), 'work_orders'), woBase({ createdById: 'tech1' })));
+  await assertFails(addDoc(collection(as('op1'), 'work_orders'), woBase({ createdById: 'op1' })));
+});
+
+test('work order staff update: assign, reassign, cancel, no completion (P08)', async () => {
+  const mgr = as('mgr1');
+  const open = await assertSucceeds(addDoc(collection(mgr, 'work_orders'), woBase()));
+  const ref = doc(mgr, open.path);
+  await assertFails(updateDoc(ref, { status: 'assigned', updatedAt: ts() }));                                            // no technician
+  await assertFails(updateDoc(ref, { status: 'assigned', assignedTechnicianId: 'off1', updatedAt: ts() }));              // not active technician
+  await assertSucceeds(updateDoc(ref, { status: 'assigned', assignedTechnicianId: 'tech1', dueAt: Timestamp.now(), updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref, { assignedTechnicianId: 'tech2', priority: 'high', updatedAt: ts() }));            // reassign
+  await assertFails(updateDoc(ref, { status: 'completed', completedAt: ts(), completionSummary: 'x', updatedAt: ts() })); // technician only
+  await assertFails(updateDoc(ref, { status: 'in_progress', startedAt: ts(), updatedAt: ts() }));
+  await assertFails(updateDoc(ref, { completionSummary: 'x', updatedAt: ts() }));                                        // execution field
+  await assertFails(updateDoc(ref, { machineId: 'm1x', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref, { status: 'cancelled', updatedAt: ts() }));
+  await assertFails(updateDoc(ref, { status: 'assigned', updatedAt: ts() }));                                            // terminal
+  await assertFails(deleteDoc(ref));
+});
+
+test('work order: disabled assignee does not block cancelling; started work cannot be cancelled (P08)', async () => {
+  const mgr = as('mgr1');
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, 'users/tech3'), userDoc('technician', { status: 'inactive' }));
+    await setDoc(doc(db, 'work_orders/woX'), { title: 'X', machineId: 'm1', assignedTechnicianId: 'tech3', createdById: 'mgr1', priority: 'normal', status: 'assigned', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+    await setDoc(doc(db, 'work_orders/woY'), { title: 'Y', machineId: 'm1', assignedTechnicianId: 'tech1', createdById: 'mgr1', priority: 'normal', status: 'in_progress', startedAt: Timestamp.now(), createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+  });
+  await assertSucceeds(updateDoc(doc(mgr, 'work_orders/woX'), { priority: 'high', updatedAt: ts() })); // assignee unchanged: not re-validated
+  await assertFails(addDoc(collection(mgr, 'work_orders'), woBase({ status: 'assigned', assignedTechnicianId: 'tech3' }))); // new assignment needs an active technician
+  await assertSucceeds(updateDoc(doc(mgr, 'work_orders/woX'), { status: 'cancelled', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(mgr, 'work_orders/woY'), { status: 'cancelled', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(doc(mgr, 'work_orders/woY'), { dueAt: Timestamp.now(), updatedAt: ts() }));
+});
+
+test('work order queries: technician own, operator linked, staff all (P08)', async () => {
+  const q = (db, ...c) => getDocs(query(collection(db, 'work_orders'), ...c));
+  await assertSucceeds(q(as('tech1'), where('assignedTechnicianId', '==', 'tech1')));
+  await assertFails(q(as('tech1'), where('assignedTechnicianId', '==', 'tech2')));
+  await assertFails(q(as('tech1')));
+  await assertSucceeds(q(as('mgr1'), where('status', '==', 'assigned')));
+  await assertSucceeds(q(as('op1'), where('sourceFaultReportId', '==', 'fr1')));   // own fault's work order
+  await assertFails(q(as('op2'), where('sourceFaultReportId', '==', 'fr1')));      // someone else's fault
+  await assertFails(q(as('op1')));
+  await assertSucceeds(getDocs(query(collection(as('mgr1'), 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'))));
+  await assertFails(getDocs(query(collection(as('tech1'), 'users'), where('roleId', '==', 'technician'))));
+});
+
 test('assigned technician can only progress allowed fields', async () => {
   const ref = (db) => doc(db, 'work_orders/wo1');
   await assertFails(updateDoc(ref(as('tech2')), { status: 'in_progress', startedAt: ts(), updatedAt: ts() }));
@@ -328,7 +391,9 @@ test('assigned technician can only progress allowed fields', async () => {
   await assertFails(updateDoc(ref(as('tech1')), { status: 'completed', completedAt: ts(), completionSummary: 'done', updatedAt: ts() })); // skips in_progress
   await assertSucceeds(updateDoc(ref(as('tech1')), { status: 'in_progress', startedAt: ts(), updatedAt: ts() }));
   await assertFails(updateDoc(ref(as('tech1')), { status: 'completed', completedAt: ts(), updatedAt: ts() })); // no summary
+  await assertFails(updateDoc(ref(as('tech1')), { status: 'completed', completedAt: Timestamp.now(), completionSummary: 'done', updatedAt: ts() })); // completedAt must be server time
   await assertSucceeds(updateDoc(ref(as('tech1')), { status: 'completed', completedAt: ts(), completionSummary: 'done', updatedAt: ts() }));
+  await assertFails(updateDoc(ref(as('tech1')), { completionSummary: 'edit after completion', updatedAt: ts() })); // terminal
   await assertFails(deleteDoc(ref(as('mgr1'))));
 });
 

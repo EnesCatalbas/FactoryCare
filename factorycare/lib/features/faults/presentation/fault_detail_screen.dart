@@ -9,6 +9,8 @@ import '../../../core/widgets/state_views.dart';
 import '../data/fault_validation.dart';
 import '../models/fault_report.dart';
 import '../providers/fault_providers.dart';
+import '../../work_orders/providers/work_order_providers.dart';
+import '../../work_orders/presentation/work_order_chips.dart';
 import 'fault_chips.dart';
 
 /// Screen 15 — Fault Report Detail with Admin/Manager triage and the link to
@@ -219,12 +221,14 @@ class _ContentState extends ConsumerState<_Content> {
           // work-order area with the source fault as context.
           OutlinedButton.icon(
             onPressed: f.status.isActive
-                ? () => context.go('/work-orders?sourceFaultId=${f.id}')
+                ? () => context.go('/work-orders/new?faultId=${f.id}')
                 : null,
             icon: const Icon(Icons.assignment_add),
             label: const Text('İş emri oluştur'),
           ),
         ],
+        const SizedBox(height: Spacing.md),
+        _LinkedWorkOrders(faultId: f.id, isStaff: isStaff),
         if (canTriage) ...[
           const SizedBox(height: Spacing.lg),
           Text('Değerlendirme', style: theme.textTheme.titleMedium),
@@ -275,6 +279,65 @@ class _ContentState extends ConsumerState<_Content> {
           BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
         ],
         const SizedBox(height: Spacing.xl),
+      ],
+    );
+  }
+}
+
+/// Work orders created from this fault. Staff open them; the reporter sees a
+/// limited status summary (no assignee), as allowed by the rules.
+class _LinkedWorkOrders extends ConsumerWidget {
+  const _LinkedWorkOrders({required this.faultId, required this.isStaff});
+
+  final String faultId;
+  final bool isStaff;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(faultWorkOrdersProvider(faultId));
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('İş emri durumu', style: theme.textTheme.titleMedium),
+        const SizedBox(height: Spacing.xs),
+        orders.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => Row(
+            children: [
+              const Expanded(child: WarningBanner('İş emri durumu alınamadı.')),
+              TextButton(
+                onPressed: () =>
+                    ref.invalidate(faultWorkOrdersProvider(faultId)),
+                child: const Text('Tekrar dene'),
+              ),
+            ],
+          ),
+          data: (list) => list.isEmpty
+              ? const Text('Bu arıza için henüz iş emri açılmadı.')
+              : Column(
+                  children: [
+                    for (final w in list)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: Spacing.xs),
+                        child: ListTile(
+                          title: Text(w.title),
+                          subtitle: Text(
+                            [
+                              w.status.label,
+                              if (w.completionSummary != null)
+                                'Özet: ${w.completionSummary}',
+                            ].join(' • '),
+                          ),
+                          trailing: WorkOrderStatusChip(w.status),
+                          onTap: isStaff
+                              ? () => context.go('/work-orders/${w.id}')
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }

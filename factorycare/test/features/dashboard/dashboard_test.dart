@@ -302,10 +302,7 @@ void main() {
         'Toplam makine': ('/machines', 'Henüz makine kaydı yok.'),
         'Açık arıza': ('/faults', 'Filtreye uygun arıza bulunamadı.'),
         'Kritik arıza': ('/faults', 'Filtreye uygun arıza bulunamadı.'),
-        'Açık iş emri': (
-          '/work-orders',
-          'İş Emirleri bölümü henüz hazır değil.',
-        ),
+        'Açık iş emri': ('/work-orders', 'Filtreye uygun iş emri bulunamadı.'),
         'Bekleyen bakım': (
           '/maintenance-plans',
           'Bakım Planları bölümü henüz hazır değil.',

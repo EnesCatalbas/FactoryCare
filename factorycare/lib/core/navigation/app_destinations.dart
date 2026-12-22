@@ -103,6 +103,7 @@ abstract final class AppDestinations {
   /// Create/edit routes that only Admin/Manager may open (UX guard; Rules enforce).
   static final _staffOnlyRoutes = [
     RegExp(r'^/machines/new$'),
+    RegExp(r'^/work-orders/new$'),
     RegExp(r'^/machines/[^/]+/edit$'),
   ];
 

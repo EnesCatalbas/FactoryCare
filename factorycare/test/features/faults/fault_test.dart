@@ -571,7 +571,7 @@ void main() {
         await goTo(tester, '/faults/a');
         await tester.tap(find.text('İş emri oluştur'));
         await tester.pumpAndSettle();
-        expect(pathOf(tester), '/work-orders?sourceFaultId=a');
+        expect(pathOf(tester), '/work-orders/new?faultId=a');
       },
     );
 

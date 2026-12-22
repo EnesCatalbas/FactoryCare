@@ -15,7 +15,7 @@ enum DashboardMetric {
   openWorkOrders(
     label: 'Açık iş emri',
     icon: Icons.assignment_outlined,
-    route: '/work-orders?status=open',
+    route: '/work-orders?status=active',
   ),
   pendingPlans(
     label: 'Bekleyen bakım',

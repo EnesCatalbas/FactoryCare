@@ -381,6 +381,24 @@ service cloud.firestore {
             && get(userPath(d.assignedTechnicianId)).data.roleId == 'technician');
     }
 
+    // The assignee must be an ACTIVE technician (checked on create and whenever
+    // the assignment changes, so a later-disabled technician never blocks a
+    // manager from cancelling the work).
+    function assigneeActiveOk(d) {
+      return !(d.get('assignedTechnicianId', null) is string)
+        || (get(userPath(d.assignedTechnicianId)).data.roleId == 'technician'
+            && get(userPath(d.assignedTechnicianId)).data.status == 'active');
+    }
+
+    // Manager/Admin status flow: open > assigned (> in_progress/completed by the
+    // technician only); open/assigned > cancelled. Same-status edits are fine
+    // while not terminal.
+    function woStaffTransitionOk(from, to) {
+      return (from == to && !(from in ['completed', 'cancelled']))
+        || (from == 'open' && to in ['assigned', 'cancelled'])
+        || (from == 'assigned' && to == 'cancelled');
+    }
+
     function workOrderOk(d) {
       return keysAre(d,
                ['title', 'machineId', 'createdById', 'priority', 'status',
@@ -398,9 +416,10 @@ service cloud.firestore {
         && optTimestamp(d, 'completedAt')
         && optString(d, 'machineCodeSnapshot') && optString(d, 'description')
         && optString(d, 'completionSummary')
-        // Work cannot be assigned/started without a technician.
+        // Work cannot be assigned/started without a technician; open work is unassigned.
         && (!(d.status in ['assigned', 'in_progress', 'completed'])
             || d.get('assignedTechnicianId', null) is string)
+        && (d.status != 'open' || !(d.get('assignedTechnicianId', null) is string))
         // Completion needs completedAt and a summary.
         && (d.status != 'completed'
             || (d.get('completedAt', null) is timestamp
@@ -420,11 +439,21 @@ service cloud.firestore {
                     && workOrderOk(request.resource.data)
                     && request.resource.data.createdById == request.auth.uid
                     && request.resource.data.status in ['open', 'assigned']
+                    && assigneeActiveOk(request.resource.data)
+                    && !('startedAt' in request.resource.data)
+                    && !('completedAt' in request.resource.data)
+                    && !('completionSummary' in request.resource.data)
                     && createStamps(request.resource.data);
 
+      // Staff manage planning fields only; execution fields belong to the technician.
       allow update: if isStaff()
                     && workOrderOk(request.resource.data)
-                    && unchanged('createdById')
+                    && onlyChanges(['title', 'priority', 'status', 'assignedTechnicianId',
+                                    'dueAt', 'description', 'updatedAt'])
+                    && woStaffTransitionOk(resource.data.status, request.resource.data.status)
+                    && (unchanged('assignedTechnicianId')
+                        || (resource.data.status in ['open', 'assigned']
+                            && assigneeActiveOk(request.resource.data)))
                     && updateStamps(request.resource.data);
 
       // Assigned Technician: only status/time/summary fields, forward only.
@@ -437,8 +466,9 @@ service cloud.firestore {
                          && request.resource.data.status == 'in_progress')
                         || (resource.data.status == 'in_progress'
                             && request.resource.data.status in ['in_progress', 'completed']))
-                    && (request.resource.data.status == 'open'
-                        || request.resource.data.get('startedAt', null) is timestamp)
+                    && request.resource.data.get('startedAt', null) is timestamp
+                    && (request.resource.data.status != 'completed'
+                        || request.resource.data.completedAt == request.time)
                     && request.resource.data.updatedAt == request.time;
 
       allow delete: if false; // use cancelled
