@@ -2,6 +2,7 @@ import 'package:factorycare/app/app.dart';
 import 'package:factorycare/features/auth/models/app_user.dart';
 import 'package:factorycare/features/auth/providers/auth_providers.dart';
 import 'package:factorycare/features/dashboard/providers/dashboard_providers.dart';
+import 'package:factorycare/features/faults/providers/fault_providers.dart';
 import 'package:factorycare/features/machines/providers/machine_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_dashboard_repository.dart';
+import 'fake_fault_repository.dart';
 import 'fake_machine_repositories.dart';
 
 Future<void> pumpApp(
@@ -18,6 +20,7 @@ Future<void> pumpApp(
   Future<void> Function()? init,
   FakeDashboardRepository? dashboard,
   FakeMachineRepository? machines,
+  FakeFaultRepository? faults,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -27,6 +30,9 @@ Future<void> pumpApp(
           dashboard ?? FakeDashboardRepository(),
         ),
         ..._machineOverrides(machines),
+        faultRepositoryProvider.overrideWithValue(
+          faults ?? FakeFaultRepository(),
+        ),
       ],
       child: FactoryCareApp(firebaseInitializer: init ?? () async {}),
     ),

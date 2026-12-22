@@ -136,6 +136,10 @@ abstract final class AppDestinations {
   /// destination (profile, settings, access-denied, ...) are open to every
   /// signed-in user.
   static bool canAccess(String roleId, String location) {
+    // Technicians read faults only through work orders (rules cannot express it).
+    if (location.split('?').first == '/faults/new') {
+      return roleId != RoleIds.technician;
+    }
     for (final pattern in _staffOnlyRoutes) {
       if (pattern.hasMatch(location)) {
         return roleId == RoleIds.admin || roleId == RoleIds.maintenanceManager;

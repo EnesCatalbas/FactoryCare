@@ -243,6 +243,7 @@ void main() {
     testWidgets('manager sees related links for work and plans too', (
       tester,
     ) async {
+      useTall(tester);
       final repo = repoWith([sampleMachine('1')]);
       await pumpApp(
         tester,
@@ -256,6 +257,7 @@ void main() {
     });
 
     testWidgets('missing machine shows a not-found message', (tester) async {
+      useTall(tester);
       await pumpApp(
         tester,
         signedInAs(RoleIds.operator),

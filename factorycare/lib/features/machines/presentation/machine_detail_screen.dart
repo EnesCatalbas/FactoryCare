@@ -216,6 +216,14 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           ),
         ),
+        if (m.isActive && AppDestinations.canAccess(role, '/faults/new')) ...[
+          const SizedBox(height: Spacing.md),
+          OutlinedButton.icon(
+            onPressed: () => context.go('/faults/new?machineId=${m.id}'),
+            icon: const Icon(Icons.report_problem_outlined),
+            label: const Text('Arıza bildir'),
+          ),
+        ],
         if (canManage) ...[
           const SizedBox(height: Spacing.md),
           Wrap(

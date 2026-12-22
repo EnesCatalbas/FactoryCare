@@ -265,6 +265,33 @@ test('operator reads only own faults and must filter queries by reporterId', asy
   await assertFails(getDoc(doc(as('tech1'), 'fault_reports/fr1')));
 });
 
+test('fault triage: transitions, summary requirement, inactive machine (P07)', async () => {
+  const mgr = as('mgr1');
+  const ref = (id) => doc(mgr, `fault_reports/${id}`);
+  await assertSucceeds(updateDoc(ref('fr1'), { priority: 'critical', updatedAt: ts() }));            // same-status edit
+  await assertFails(updateDoc(ref('fr1'), { status: 'resolved', resolutionSummary: 'x', updatedAt: ts() })); // skips steps
+  await assertSucceeds(updateDoc(ref('fr1'), { status: 'triaged', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(ref('fr1'), { status: 'in_progress', updatedAt: ts() }));
+  await assertFails(updateDoc(ref('fr1'), { status: 'resolved', updatedAt: ts() }));                 // no summary
+  await assertSucceeds(updateDoc(ref('fr1'), { status: 'resolved', resolutionSummary: 'Fixed', updatedAt: ts() }));
+  await assertFails(updateDoc(ref('fr1'), { status: 'closed', updatedAt: ts() }));                   // no closedAt
+  await assertSucceeds(updateDoc(ref('fr1'), { status: 'closed', closedAt: ts(), updatedAt: ts() }));
+  await assertFails(updateDoc(ref('fr1'), { status: 'open', updatedAt: ts() }));                     // terminal
+  await assertFails(updateDoc(ref('fr1'), { priority: 'low', updatedAt: ts() }));                    // terminal
+  await assertFails(deleteDoc(ref('fr1')));
+  // Operator/technician cannot triage.
+  await assertFails(updateDoc(doc(as('op1'), 'fault_reports/fr1'), { status: 'cancelled', updatedAt: ts() }));
+  // Inactive machines accept no new fault reports.
+  await updateDoc(doc(mgr, 'machines/m1'), { status: 'inactive', updatedAt: ts() });
+  await assertFails(addDoc(collection(as('op1'), 'fault_reports'), fault()));
+  await assertFails(addDoc(collection(mgr, 'fault_reports'), fault({ reporterId: 'mgr1' })));
+});
+
+test('manager can cancel an open fault and reads all', async () => {
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'fault_reports/fr1'), { status: 'cancelled', updatedAt: ts() }));
+  await assertSucceeds(getDocs(query(collection(as('admin1'), 'fault_reports'), where('status', '==', 'cancelled'))));
+});
+
 test('operator may only edit description of own open fault', async () => {
   const ref = (db) => doc(db, 'fault_reports/fr1');
   await assertSucceeds(updateDoc(ref(as('op1')), { description: 'More detail', updatedAt: ts() }));

@@ -300,8 +300,8 @@ void main() {
           GoRouter.of(tester.element(find.byType(Scaffold).first));
       final targets = {
         'Toplam makine': ('/machines', 'Henüz makine kaydı yok.'),
-        'Açık arıza': ('/faults', 'Arızalar bölümü henüz hazır değil.'),
-        'Kritik arıza': ('/faults', 'Arızalar bölümü henüz hazır değil.'),
+        'Açık arıza': ('/faults', 'Filtreye uygun arıza bulunamadı.'),
+        'Kritik arıza': ('/faults', 'Filtreye uygun arıza bulunamadı.'),
         'Açık iş emri': (
           '/work-orders',
           'İş Emirleri bölümü henüz hazır değil.',

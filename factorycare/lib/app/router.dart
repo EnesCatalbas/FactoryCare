@@ -13,6 +13,10 @@ import '../features/auth/presentation/settings_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/faults/models/fault_report.dart';
+import '../features/faults/presentation/fault_create_screen.dart';
+import '../features/faults/presentation/fault_detail_screen.dart';
+import '../features/faults/presentation/fault_list_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
 import '../features/machines/presentation/machine_form_screen.dart';
 import '../features/machines/presentation/machine_list_screen.dart';
@@ -117,7 +121,28 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _placeholder(AppDestinations.faults),
+          GoRoute(
+            path: AppDestinations.faults.route,
+            builder: (_, state) => FaultListScreen(
+              // New key per query string so deep links reapply their filters.
+              key: ValueKey(state.uri.query),
+              initialFilters: FaultFilters.fromQuery(state.uri.queryParameters),
+            ),
+            routes: [
+              // 'new' must stay before ':id'.
+              GoRoute(
+                path: 'new',
+                builder: (_, state) => FaultCreateScreen(
+                  machineId: state.uri.queryParameters['machineId'],
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    FaultDetailScreen(faultId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
           _placeholder(AppDestinations.workOrders),
           _placeholder(AppDestinations.maintenancePlans),
           _placeholder(AppDestinations.inventory),

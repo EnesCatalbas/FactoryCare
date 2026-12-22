@@ -316,8 +316,26 @@ service cloud.firestore {
         && docExists('machines', d.machineId)
         && optString(d, 'machineCodeSnapshot') && optString(d, 'machineNameSnapshot')
         && optTimestamp(d, 'closedAt') && optString(d, 'resolutionSummary')
-        // A fault cannot be resolved without a resolution summary.
-        && (d.status != 'resolved' || nonEmpty(d.get('resolutionSummary', null)));
+        // A fault cannot be resolved or closed without a resolution summary.
+        && (!(d.status in ['resolved', 'closed'])
+            || nonEmpty(d.get('resolutionSummary', null)))
+        // Closing records closedAt.
+        && (d.status != 'closed' || d.get('closedAt', null) is timestamp);
+    }
+
+    // Fault status flow (docs/08-business-rules.md): open > triaged >
+    // in_progress > resolved > closed; open/triaged > cancelled. Same-status
+    // updates (priority edits) are allowed while the fault is not terminal.
+    function faultTransitionOk(from, to) {
+      return (from == to && !(from in ['closed', 'cancelled']))
+        || (from == 'open' && to in ['triaged', 'cancelled'])
+        || (from == 'triaged' && to in ['in_progress', 'cancelled'])
+        || (from == 'in_progress' && to == 'resolved')
+        || (from == 'resolved' && to == 'closed');
+    }
+
+    function machineNotInactive(id) {
+      return get(/databases/$(database)/documents/machines/$(id)).data.status != 'inactive';
     }
 
     // NOTE: a Technician's read access to the fault linked to an assigned work
@@ -332,6 +350,7 @@ service cloud.firestore {
                     && faultOk(request.resource.data)
                     && request.resource.data.reporterId == request.auth.uid
                     && request.resource.data.status == 'open'
+                    && machineNotInactive(request.resource.data.machineId)
                     && request.resource.data.reportedAt == request.time
                     && !('closedAt' in request.resource.data)
                     && !('resolutionSummary' in request.resource.data)
@@ -341,6 +360,7 @@ service cloud.firestore {
                     && faultOk(request.resource.data)
                     && unchanged('reporterId') && unchanged('machineId')
                     && unchanged('reportedAt')
+                    && faultTransitionOk(resource.data.status, request.resource.data.status)
                     && updateStamps(request.resource.data);
 
       // Operator: only the description of their own still-open report.
