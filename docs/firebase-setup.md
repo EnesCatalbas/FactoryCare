@@ -29,19 +29,29 @@ firebase emulators:exec --only firestore --project demo-factorycare "cd firestor
 ```
 `demo-` projesi kullanıldığından gerçek bir projeye bağlanılmaz. Emülatör portu `firebase.json` içinde 8085'tir.
 
+### Uçtan uca test (Android, yerel emülatörler)
+`integration_test/app_flow_test.dart` gerçek uygulamayı, repository'leri, Auth'u ve Rules'ı çalıştırır: Operator kaydı → arıza → Manager ataması → Technician tamamlama, parça tüketimi ve bakım kaydı → rapor; ayrıca her rol için bütün hedef ekranlar. Test, `google-services.json` içermeyen ayrı bir uygulama (`….factorycare.e2e`) olarak derlenir; gerçek projeye bağlanamaz.
+```
+flutter build apk --debug --android-project-arg e2e=true -t integration_test/app_flow_test.dart
+firebase emulators:exec --only auth,firestore --project demo-factorycare "flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_flow_test.dart --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk -d <android-emülatör-kimliği>"
+```
+Android emülatörü gerekir (test bilgisayara `10.0.2.2` ile ulaşır). `flutter test integration_test` kullanmayın: gerçek uygulamayı cihazdan kaldırabilir. Testten sonra normal APK'yı `flutter build apk --debug` ile yeniden derleyin.
+
 ## 4. Rules tasarım notları ve varsayımlar
 - Varsayılan ret; yalnız `04` dosyasındaki 15 koleksiyon eşleşir, alt koleksiyon yoktur.
 - Rol her zaman çağıranın `users/{uid}` belgesinden okunur; `status == 'active'` değilse tüm erişim reddedilir (kullanıcı kendi profilini okuyabilir).
-- Kullanıcı `status` değerleri: `active`, `inactive` (spesifikasyon yalnız `active` adını belirtir; `inactive` varsayımdır). Bakım planı: `active|paused|retired`. Makine `status` enum'u P06'da tanımlanır; Rules şimdilik boş olmayan metin ister.
+- Kullanıcı `status` değerleri: `active`, `inactive` (spesifikasyon yalnız `active` adını belirtir; `inactive` varsayımdır). Bakım planı: `active|paused|retired`. Makine `status` değerleri `operational|under_maintenance|out_of_service|inactive` (Rules zorlar).
 - Kullanıcı e-postası `request.auth.token.email` ile aynı olmalıdır (küçük harfe çevrilerek karşılaştırılır; istemci e-postayı küçük harfle saklamalıdır).
 - Operator `fault_reports` sorgusunu mutlaka `where('reporterId', '==', uid)` ile yapmalıdır; filtresiz liste reddedilir.
 - Tüm `createdAt`/`updatedAt` alanları istemcide `FieldValue.serverTimestamp()` ile yazılmalıdır (Rules `request.time` ile eşleştirir).
-- Hiçbir koleksiyonda fiziksel silme yoktur (yalnız rol belgesi silme Admin'e açıktır ve `isSystem` ise reddedilir).
+- Hiçbir koleksiyonda fiziksel silme yoktur (rol ve izin tanımları dahil).
 
-## 5. Bilinen sınırlar (sonraki promptlarda çözülecek)
-- **Teknisyen → bağlı arıza okuma** (04/06): Rules `fault_reports` → `work_orders` ters aramasını yapamaz; şimdilik reddedilir. P07/P08'de arıza belgesine izinli bir alan eklenerek (ör. atanan teknisyen) ve 04 güncellenerek çözülmeli.
-- **Stok bakiyesi**: `spare_parts.quantityOnHand` doğrudan değiştirilemez (Rules reddeder). Bakiye + `stock_movements` transaction'ı P10'da, Rules'ın doğrulayabileceği bir tasarımla (ör. deterministik hareket kimliği) eklenecek.
-- **Durum geçişleri**: Arıza için yalnız enum + "resolved için özet" kuralı vardır; tam geçiş matrisi P07'de, iş emri için Technician geçişleri (`assigned→in_progress→completed`) şimdiden zorlanır.
-- **Sınırlı özet**: Arıza sahibinin iş emrini "sınırlı özet" okuması alan bazında kısıtlanamaz; belgenin tamamı okunur. UI yalnız özeti göstermelidir.
-- Rules eşsizlik (kod benzersizliği) ve referans bütünlüğünü (silmede bağlı kayıt) zorlayamaz; yazma öncesi repository doğrulaması gerekir.
-- Windows'ta Flutter eklenti derlemesi için **Developer Mode** (sembolik bağlantı desteği) açık olmalıdır: `start ms-settings:developers`.
+## 5. Bilinen sınırlar (P13 sonrası)
+- **Teknisyen → bağlı arıza okuma** (04/06/07 ile fark): Rules `fault_reports` → `work_orders` ters aramasını yapamadığından teknisyen arıza belgesini okuyamaz. İş emri formu arıza açıklamasını kopyalar; teknisyen bilgiyi iş emrinde görür. Tam çözüm arıza belgesine atanan teknisyen alanı eklemeyi gerektirir (şema değişikliği; yapılmadı).
+- **Sınırlı özet**: Rules alan bazında okuma kısıtlayamaz. Arıza sahibi bağlı iş emrinin, Manager ise aktif teknisyenin `users` belgesinin tamamını okuyabilir; arayüz yalnız gerekli alanları gösterir.
+- Rules kod benzersizliğini zorlayamaz; repository yazmadan önce denetler, aynı anda iki kayıt yarışabilir.
+- Yedek parça listesi ilk 200 kaydı yükler; kullanıcı adı araması yüklenen sayfalarda çalışır.
+- Başlamış iş emri yönetici tarafından yeniden atanamaz veya iptal edilemez.
+- Firestore emülatörü eksik dizinleri bildirmez; `test/core/index_coverage_test.dart` sorgu birleşimlerini `firestore.indexes.json` ile karşılaştırır.
+- Release APK debug anahtarıyla imzalanır; mağaza dağıtımı için ayrı imzalama gerekir (MVP dışı).
+- Windows'ta Flutter eklenti derlemesi için **Developer Mode** (sembolik bağlantı desteği) açık olmalıdır: `start ms-settings:developers`. Smart App Control açıksa release derlemesindeki `gen_snapshot` engellenebilir; debug derleme etkilenmez.

@@ -27,3 +27,12 @@ Testler geliştirme sırasında prompt bazında, son günlerde entegre akış ol
 
 ## Tamamlama ölçütü
 Değişen modül testleri, ilgili Rules negatif testi ve en az bir gerçek Auth→Firestore uçtan uca akış raporlanır. Android cihaz/emülatörde layout, klavye, geri gezinme, internet hatası gözden geçirilir. Test edilemeyen durum açıkça “çalıştırılmadı” diye yazılır; test sonucu uydurulmaz. Son prompt, kalan bilinen açıkları ve dosyaları listeler.
+
+## P13 doğrulama durumu
+| Katman | Nerede | Kapsadığı testler |
+|---|---|---|
+| Widget/birim | `factorycare/test/` | TEST-AUTH, ADMIN, MACHINE, FAULT, WORK, MAINT, INV, DASH, REPORT, UI (küçük ekran, Y/B/H) |
+| Rules (emülatör) | `factorycare/firestore-tests/` | TEST-SEC-01–04, ADMIN, DATA, INV negatifleri |
+| Uçtan uca (Android + Auth/Firestore emülatörü) | `factorycare/integration_test/` | Ana akış, rol kapsamları ve rol başına bütün hedef ekranlar |
+
+Çalıştırma: `firebase-setup.md` §3. Çalıştırılmadı: fiziksel cihaz, bağlantı kesintisi, eşzamanlı iki cihazla stok yarışı, parola sıfırlama e-postası, canlı Firebase projesi.

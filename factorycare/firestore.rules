@@ -543,6 +543,12 @@ service cloud.firestore {
                       && (resource.data.performedById == request.auth.uid
                           || assignedToMe(resource.data.get('workOrderId', null))));
 
+      // The app looks up 'wo_<workOrderId>' before writing a record or a part
+      // consumption. While it does not exist there is no resource.data to check,
+      // so the assigned Technician is matched through the id instead.
+      allow get: if resource == null && isTechnician()
+                 && id.matches('^wo_.+$') && assignedToMe(id.replace('^wo_', ''));
+
       // One record per completed work order: its id is fixed to 'wo_<workOrderId>',
       // and an existing id can only go through the (summary-only) update rule.
       allow create: if recordOk(request.resource.data)

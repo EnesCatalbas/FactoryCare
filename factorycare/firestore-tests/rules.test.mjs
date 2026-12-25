@@ -479,6 +479,22 @@ const completeWo = (id = 'wo1') => env.withSecurityRulesDisabled(async (c) => {
   await updateDoc(doc(c.firestore(), `work_orders/${id}`), { status: 'completed', startedAt: Timestamp.now(), completedAt: Timestamp.now(), completionSummary: 'x' });
 });
 
+test('technician can check for a missing record of assigned work only (P13)', async () => {
+  // recordForWorkOrder(), createRecord() and recordMovement() read it first.
+  const get = (uid, id) => getDoc(doc(as(uid), `maintenance_records/${id}`));
+  assert.equal((await assertSucceeds(get('tech1', 'wo_wo1'))).exists(), false);
+  await assertSucceeds(get('mgr1', 'wo_wo1'));
+  await assertFails(get('tech2', 'wo_wo1'));   // someone else's work
+  await assertFails(get('op1', 'wo_wo1'));
+  await assertFails(get('tech1', 'wo_nope'));
+  await assertFails(get('tech1', 'wo1'));      // not a work-order record id
+  // An existing record stays hidden from other technicians.
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'maintenance_records/wo_wo1'),
+    { machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: Timestamp.now(), summary: 'S', createdAt: Timestamp.now(), updatedAt: Timestamp.now() }));
+  await assertSucceeds(get('tech1', 'wo_wo1'));
+  await assertFails(get('tech2', 'wo_wo1'));
+});
+
 test('maintenance records: technician only for assigned completed work; one per work order; no deletes', async () => {
   const rec = (over = {}) => clean({ machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: Timestamp.now(), summary: 'Done', createdAt: ts(), updatedAt: ts(), ...over });
   const at = (db, id, data) => setDoc(doc(db, `maintenance_records/${id}`), data);

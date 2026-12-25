@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../shared/firebase/app_transaction.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../maintenance/data/maintenance_repository.dart'
     show MaintenanceScope, Paged;
@@ -271,7 +272,7 @@ class FirestoreInventoryRepository implements InventoryRepository {
       }
       final note = input.note?.trim();
 
-      return await _db.runTransaction<MovementResult>((tx) async {
+      return await runAppTransaction<MovementResult>(_db, (tx) async {
         // ---- reads
         final partRef = _parts.doc(input.sparePartId);
         final partSnap = await tx.get(partRef);

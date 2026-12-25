@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// End-to-end tests (docs/firebase-setup.md, section 3) run as a separate app
+// without google-services.json, so they can never reach the real project or the
+// installed app. Enabled with -Pe2e=true.
+val e2e = project.hasProperty("e2e")
+
 android {
     namespace = "com.enescatalbas.factorycare"
     compileSdk = flutter.compileSdkVersion
@@ -15,7 +20,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.enescatalbas.factorycare"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -30,6 +34,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (e2e) applicationIdSuffix = ".e2e"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
@@ -48,9 +55,9 @@ flutter {
     source = "../.."
 }
 
-// Firebase Android config comes from the project owner (see docs/FIREBASE_SETUP.md).
+// Firebase Android config comes from the project owner (see docs/firebase-setup.md).
 // The file is not committed; without it the app still builds, but Firebase
 // initialization fails at startup with a visible error.
-if (file("google-services.json").exists()) {
+if (!e2e && file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../shared/firebase/app_transaction.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../machines/models/machine.dart';
 import '../../work_orders/models/work_order.dart';
@@ -225,7 +226,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
           '"${expected.label}" durumundan "${to.label}" durumuna geçilemez.',
         );
       }
-      await _db.runTransaction((tx) async {
+      await runAppTransaction(_db, (tx) async {
         final ref = _plans.doc(id);
         final snap = await tx.get(ref);
         final cur = snap.exists
@@ -320,7 +321,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
       final summary = input.summary.trim();
       final performedAt = DateTime.now();
 
-      final id = await _db.runTransaction<String>((tx) async {
+      final id = await runAppTransaction<String>(_db, (tx) async {
         // ---- reads first
         final machineSnap = await tx.get(
           _db.collection(FirestoreCollections.machines).doc(input.machineId),

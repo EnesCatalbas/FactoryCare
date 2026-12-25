@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../shared/firebase/app_transaction.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../machines/models/machine.dart';
 import '../models/work_order.dart';
@@ -262,7 +263,7 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
     String? technicianId,
   }) async {
     try {
-      await _db.runTransaction((tx) async {
+      await runAppTransaction(_db, (tx) async {
         final ref = _orders.doc(id);
         final snap = await tx.get(ref);
         final current = snap.exists

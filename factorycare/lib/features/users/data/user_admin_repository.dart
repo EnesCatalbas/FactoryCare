@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../shared/firebase/app_transaction.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../auth/models/app_user.dart';
 import '../../maintenance/data/maintenance_repository.dart' show Paged;
@@ -95,7 +96,7 @@ class FirestoreUserAdminRepository implements UserAdminRepository {
     try {
       final errors = UserValidators.validate(input);
       if (errors.isNotEmpty) throw ValidationException(errors);
-      await _db.runTransaction((tx) async {
+      await runAppTransaction(_db, (tx) async {
         final ref = _users.doc(uid);
         final snap = await tx.get(ref);
         final cur = snap.exists ? AppUser.tryParse(snap.id, snap.data()) : null;

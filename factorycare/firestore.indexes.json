@@ -4,6 +4,22 @@
       "collectionGroup": "fault_reports",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "priority", "order": "ASCENDING" },
+        { "fieldPath": "reportedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "maintenance_records",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "performedById", "order": "ASCENDING" },
+        { "fieldPath": "performedAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "fault_reports",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "reportedAt", "order": "DESCENDING" }
       ]
