@@ -89,8 +89,13 @@ void main() {
     List<String> labels(String role) =>
         AppDestinations.forRole(role).map((d) => d.label).toList();
 
-    test('operator sees only dashboard, machines and faults', () {
-      expect(labels(RoleIds.operator), ['Panel', 'Makineler', 'Arızalar']);
+    test('operator sees only dashboard, machines, faults and own reports', () {
+      expect(labels(RoleIds.operator), [
+        'Panel',
+        'Makineler',
+        'Arızalar',
+        'Raporlar',
+      ]);
     });
 
     test('technician sees operational destinations but no administration', () {

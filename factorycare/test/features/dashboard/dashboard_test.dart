@@ -309,7 +309,7 @@ void main() {
         ),
         'Tamamlanan bakım (30 gün)': (
           '/reports',
-          'Raporlar bölümü henüz hazır değil.',
+          'Seçilen aralıkta kayıt bulunamadı.',
         ),
       };
       for (final e in targets.entries) {

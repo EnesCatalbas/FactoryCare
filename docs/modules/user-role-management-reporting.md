@@ -21,9 +21,16 @@ FR-ADMIN-001/FR-REPORT-001: admin-only role changes, Manager assignment-only, d�
 ## Bağımlılıklar
 P03 users/role kaydı, P04 Rules/router; rapor ekranı operasyon modülleri P06–P10 verilerine dayanır.
 
-## P11 uygulama notları (uygulandı; rapor ekranı P12)
+## P11 uygulama notları (uygulandı)
 - Ekranlar (yalnız Admin): `/users` (rol/durum filtreli sayfalı liste; listede yalnız ad, rol, durum, görev — e-posta/telefon yalnız detayda), `/users/:uid` (ekran 8 detay), `/users/:uid/edit` (ad, görev, telefon, fabrika, bölüm, rol, durum), `/roles` (ekran 9: dört sabit rol + izin kataloğu).
 - Rol ataması ve pasifleştirme onay penceresiyle yapılır; e-posta ve UID değişmez. Kendi rolünü/durumunu değiştirme Rules'ta ve arayüzde reddedilir (Admin dahil). Kullanıcılar silinmez, pasifleştirilir. Düzenleme transaction'da `updatedAt` sürümünü karşılaştırır; başka biri güncellediyse yazılmaz ("Güncel bilgileri yükle").
 - Rol/izin tanımları yalnızca açıklamadır ve yetki kaynağı değildir: erişimi `users.roleId` + Rules belirler. Rules artık tam dört rol kimliğine izin verir, `isSystem=true` zorunlu, rol ve izin tanımı silinemez. Eksik tanımlar Admin "Eksik tanımları oluştur" ile sabit kimliklerle tohumlanır; var olanın üzerine yazılmaz ve hiçbir kullanıcıya yetki vermez (seed eksikse varsayılan ayrıcalık yoktur).
 - Manager yalnız aktif Technician sorgusunu çalıştırabilir (`roleId==technician && status==active`); kullanıcı yönetimi ve rol yazımı yoktur. Firestore Rules alan düzeyinde okuma kısıtlayamadığından bu belge okuması e-posta/telefon alanlarını da içerir; uygulama yalnız ad ve UID'yi kullanır.
 - Sınır: kullanıcı listesinde ad araması yüklenen sayfalar üzerinde istemci tarafındadır; rol/durum filtreleri sunucudadır.
+
+## P12 uygulama notları (rapor ekranı, uygulandı)
+- `/reports` (ekran 22) salt okunurdur. Admin/Manager: arızalar, iş emirleri, tamamlanan bakım, bakım planları, makineler. Technician: yalnız atanan iş emirleri ve kendi bakım kayıtları. Operator: yalnız kendi arızaları. Sahiplik koşulu sorgunun içindedir; istemcide yetkisiz veri süzülmez.
+- Dönem 7/30/90 gün veya özel aralıktır (bitiş günü dahil; varsayılan 30 gün). Alanlar: `reportedAt`, `createdAt` (iş emri), `performedAt`, `nextDueAt`. Planlarda dönem ileriye bakar ve gecikenleri içerir; makinelerde tarih filtresi yoktur (güncel durum).
+- Özet, her durum için bir `count()` sorgusudur; liste 20'şer kayıt sayfalanır. Dinleyici, otomatik yeniden deneme, dışa aktarma ve grafik paketi yoktur.
+- Boş aralık, sorgu hatasından ayrı gösterilir; hata sıfır sayılmaz. Eksik dizin, kota, ağ ve yetki hatalarının ayrı Türkçe mesajı vardır.
+- Bağlantı parametreleri: `section`, `status`, `days`, `from`, `to`. Bakım kaydının ayrı ekranı olmadığından satır bağlı iş emrini, yoksa makineyi açar.

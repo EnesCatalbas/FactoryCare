@@ -85,7 +85,8 @@ abstract final class AppDestinations {
     route: '/reports',
     label: 'Raporlar',
     icon: Icons.bar_chart_outlined,
-    roles: _operations,
+    // Each role reports only on its own scope; Operators on their own faults.
+    roles: _all,
   );
   static const users = AppDestination(
     route: '/users',

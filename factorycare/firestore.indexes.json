@@ -4,6 +4,14 @@
       "collectionGroup": "fault_reports",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "reportedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "fault_reports",
+      "queryScope": "COLLECTION",
+      "fields": [
         {
           "fieldPath": "reporterId",
           "order": "ASCENDING"

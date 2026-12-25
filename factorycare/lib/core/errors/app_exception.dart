@@ -64,6 +64,11 @@ AppException mapFirestoreError(Object error) {
           AppErrorKind.network,
           'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
         );
+      case 'resource-exhausted':
+        return const AppException(
+          AppErrorKind.unknown,
+          'Günlük veri kullanım sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin.',
+        );
       case 'not-found':
         return const AppException(
           AppErrorKind.notFound,

@@ -29,6 +29,7 @@ void main() {
         'Panel',
         'Makineler',
         'Arızalar',
+        'Raporlar',
         'Profilim',
         'Ayarlar',
         'Çıkış yap',
@@ -39,7 +40,6 @@ void main() {
         'İş Emirleri',
         'Bakım Planları',
         'Yedek Parça ve Stok',
-        'Raporlar',
         'Kullanıcılar',
         'Roller ve İzinler',
       ]) {

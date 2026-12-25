@@ -30,6 +30,7 @@ import '../features/inventory/presentation/movement_list_screen.dart';
 import '../features/inventory/presentation/part_detail_screen.dart';
 import '../features/inventory/presentation/part_form_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
+import '../features/reporting/presentation/reports_screen.dart';
 import '../features/users/models/user_admin.dart';
 import '../features/users/presentation/roles_screen.dart';
 import '../features/users/presentation/user_detail_screen.dart';
@@ -71,11 +72,6 @@ String? sessionRedirect(SessionState session, String location) {
       return location == '/splash' ? null : '/splash';
   }
 }
-
-GoRoute _placeholder(AppDestination d) => GoRoute(
-  path: d.route,
-  builder: (_, _) => FeaturePlaceholderScreen(title: d.label, icon: d.icon),
-);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -276,7 +272,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _placeholder(AppDestinations.reports),
+          GoRoute(
+            path: AppDestinations.reports.route,
+            builder: (_, state) => ReportsScreen(
+              key: ValueKey(state.uri.query),
+              query: state.uri.queryParameters,
+            ),
+          ),
           GoRoute(
             path: AppDestinations.users.route,
             builder: (_, state) => UsersScreen(

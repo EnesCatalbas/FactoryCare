@@ -229,20 +229,3 @@ class AsyncValueView<T> extends StatelessWidget {
     return builder(data);
   }
 }
-
-/// Route placeholder that keeps a documented screen's identity until its
-/// feature prompt implements it.
-class FeaturePlaceholderScreen extends StatelessWidget {
-  const FeaturePlaceholderScreen({
-    super.key,
-    required this.title,
-    this.icon = Icons.construction_outlined,
-  });
-
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) =>
-      EmptyView(icon: icon, message: '$title bölümü henüz hazır değil.');
-}

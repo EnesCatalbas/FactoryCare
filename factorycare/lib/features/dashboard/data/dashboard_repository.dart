@@ -20,26 +20,37 @@ class FirestoreDashboardRepository implements DashboardRepository {
   @override
   Future<int> count(MetricQuery query) async {
     try {
-      Query<Map<String, dynamic>> q = (_db ?? FirebaseFirestore.instance)
-          .collection(query.collection);
-      for (final f in query.filters) {
-        final value = f.value is DateTime
-            ? Timestamp.fromDate(f.value as DateTime)
-            : f.value;
-        q = switch (f.op) {
-          FilterOp.equals => q.where(f.field, isEqualTo: value),
-          FilterOp.isIn => q.where(f.field, whereIn: value as List<Object>),
-          FilterOp.greaterOrEqual => q.where(
-            f.field,
-            isGreaterThanOrEqualTo: value,
-          ),
-          FilterOp.lessOrEqual => q.where(f.field, isLessThanOrEqualTo: value),
-        };
-      }
+      final q = applyFilters(
+        (_db ?? FirebaseFirestore.instance).collection(query.collection),
+        query.filters,
+      );
       final snapshot = await q.count().get();
       return snapshot.count ?? 0;
     } catch (e) {
       throw mapFirestoreError(e);
     }
   }
+}
+
+/// Applies plain [filters] to a Firestore query (shared with reporting).
+Query<Map<String, dynamic>> applyFilters(
+  Query<Map<String, dynamic>> query,
+  List<QueryFilter> filters,
+) {
+  var q = query;
+  for (final f in filters) {
+    final value = f.value is DateTime
+        ? Timestamp.fromDate(f.value as DateTime)
+        : f.value;
+    q = switch (f.op) {
+      FilterOp.equals => q.where(f.field, isEqualTo: value),
+      FilterOp.isIn => q.where(f.field, whereIn: value as List<Object>),
+      FilterOp.greaterOrEqual => q.where(
+        f.field,
+        isGreaterThanOrEqualTo: value,
+      ),
+      FilterOp.lessOrEqual => q.where(f.field, isLessThanOrEqualTo: value),
+    };
+  }
+  return q;
 }

@@ -6,6 +6,7 @@ import 'package:factorycare/features/faults/providers/fault_providers.dart';
 import 'package:factorycare/features/machines/providers/machine_providers.dart';
 import 'package:factorycare/features/inventory/providers/inventory_providers.dart';
 import 'package:factorycare/features/maintenance/providers/maintenance_providers.dart';
+import 'package:factorycare/features/reporting/providers/report_providers.dart';
 import 'package:factorycare/features/users/providers/user_admin_providers.dart';
 import 'package:factorycare/features/work_orders/providers/work_order_providers.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'fake_fault_repository.dart';
 import 'fake_machine_repositories.dart';
 import 'fake_inventory_repository.dart';
 import 'fake_maintenance_repository.dart';
+import 'fake_report_repository.dart';
 import 'fake_user_admin_repository.dart';
 import 'fake_work_order_repository.dart';
 
@@ -33,6 +35,7 @@ Future<void> pumpApp(
   FakeMaintenanceRepository? maintenance,
   FakeInventoryRepository? inventory,
   FakeUserAdminRepository? userAdmin,
+  FakeReportRepository? reports,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -53,6 +56,9 @@ Future<void> pumpApp(
         ),
         inventoryRepositoryProvider.overrideWithValue(
           inventory ?? FakeInventoryRepository(),
+        ),
+        reportRepositoryProvider.overrideWithValue(
+          reports ?? FakeReportRepository(),
         ),
         userAdminRepositoryProvider.overrideWithValue(
           userAdmin ?? FakeUserAdminRepository(),

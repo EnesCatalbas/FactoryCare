@@ -41,7 +41,7 @@ Gereksinim kodları modüller ve testlerde sabittir. Ayrıntılı alanlar `04`, 
 | UI-19 | Maintenance Record | maintenance_records, work_orders, stock_movements | P09/P10 | TEST-MAINT-01 |
 | UI-20 | Spare Parts and Inventory | spare_parts, warehouses | P10 | TEST-INV-01 |
 | UI-21 | Stock Movement | stock_movements, spare_parts, work_orders | P10 | TEST-INV-01/02 |
-| UI-22 | Reporting | machines, fault_reports, work_orders, maintenance_records | P12 | TEST-REPORT-01 |
+| UI-22 | Reporting | machines, fault_reports, work_orders, maintenance_plans, maintenance_records | P12 | TEST-REPORT-01 |
 | UI-23 | Settings | users/Auth | P03/P04 | TEST-AUTH-01 |
 
 ## Rol başına CRUD özeti

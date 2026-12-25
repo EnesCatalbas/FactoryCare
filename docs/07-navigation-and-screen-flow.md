@@ -25,7 +25,7 @@ Aşağıdaki 23 satır ayrı tanımlı route/destinasyondur. Formlar ve kartlar 
 | 19 Maintenance Record | Tamamlanmayı kaydet; Manager/assigned Tech | özet, süre, kullanılan parça, tamamla | maintenance_records,work_orders,stock_movements → 17/11 | Y: save; B: ilişki yok; H: stok/transaction |
 | 20 Spare Parts & Inventory | Parça/bakiye; Admin/Manager edit, Tech read | arama, bakiye/eşik, parça düzenle | spare_parts,warehouses → 21 | Y: liste; B: parça yok; H: query |
 | 21 Stock Movement | Giriş/tüketim; Manager/Admin veya assigned Tech consumption | parça/depo/miktar/tür, onay ve bakiye | stock_movements,spare_parts,work_orders → 20/17 | Y: transaction; B: kayıt yok; H: eksi stok/race/izin |
-| 22 Reporting | Operasyon özeti; Admin/Manager; Tech kendi iş özeti | tarih/durum filtresi, sayı/listeler | fault/work/maintenance/machine → 15/17/19 | Y: özet; B: aralık boş; H: query/limit |
+| 22 Reporting | Operasyon özeti; Admin/Manager; Tech kendi iş özeti; Operator kendi arızaları | tarih/durum filtresi, sayı/listeler | fault/work/plan/maintenance/machine → 11/15/17/19 | Y: özet; B: aralık boş; H: query/limit |
 | 23 Settings | Profil ve app tercihleri; girişli | hesap, uygulama bilgisi, çıkış | users/Auth → 6/2 | Y: profil; B: değer yok; H: güvenli mesaj |
 
 ## Ana akışlar

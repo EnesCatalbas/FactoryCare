@@ -8,7 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer, writeBatch,
+  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer, orderBy, limit, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -603,4 +603,52 @@ test('manager assignment chooser sees only active technicians (P11)', async () =
   await assertFails(getDocs(query(collection(db, 'users'), where('roleId', '==', 'technician')))); // may include inactive
   await assertFails(getDoc(doc(db, 'users/admin1')));
   await assertFails(getDocs(query(collection(as('tech1'), 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'))));
+});
+
+test('report queries: scoped count and list per role, unscoped denied (P12)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const now = Timestamp.now();
+    await setDoc(doc(db, 'fault_reports/fr2'), { machineId: 'm1', reporterId: 'op2', title: 'T', description: 'D', priority: 'normal', status: 'open', reportedAt: now, createdAt: now, updatedAt: now });
+    await setDoc(doc(db, 'work_orders/wo2'), { title: 'W2', machineId: 'm1', assignedTechnicianId: 'tech2', createdById: 'mgr1', priority: 'normal', status: 'assigned', createdAt: now, updatedAt: now });
+    for (const by of ['tech1', 'tech2']) {
+      await setDoc(doc(db, `maintenance_records/r_${by}`), { machineId: 'm1', performedById: by, performedAt: now, summary: 'S', createdAt: now, updatedAt: now });
+    }
+    await setDoc(doc(db, 'maintenance_plans/pl1'), { name: 'P', machineId: 'm1', intervalDays: 30, nextDueAt: now, status: 'active', createdById: 'mgr1', createdAt: now, updatedAt: now });
+  });
+  const since = Timestamp.fromMillis(Date.now() - 30 * 86400000);
+  const until = Timestamp.fromMillis(Date.now() + 30 * 86400000);
+  // Same shape as reportQueryFor(): owner, status, date range, order.
+  const q = (uid, col, field, { owner, status } = {}) => query(collection(as(uid), col),
+    ...(owner ? [where(owner, '==', uid)] : []),
+    ...(status ? [where('status', '==', status)] : []),
+    ...(field === 'name' ? [orderBy('name')]
+      : field === 'nextDueAt' ? [where(field, '<=', until), orderBy(field)]
+        : [where(field, '>=', since), orderBy(field, 'desc')]));
+  const ok = async (n, ...a) => {
+    assert.equal((await assertSucceeds(getCountFromServer(q(...a)))).data().count, n);
+    assert.equal((await assertSucceeds(getDocs(query(q(...a), limit(20))))).size, n);
+  };
+  const denied = async (...a) => {
+    await assertFails(getCountFromServer(q(...a)));
+    await assertFails(getDocs(query(q(...a), limit(20))));
+  };
+  for (const staff of ['admin1', 'mgr1']) {
+    await ok(2, staff, 'fault_reports', 'reportedAt', { status: 'open' });
+    await ok(2, staff, 'work_orders', 'createdAt');
+    await ok(2, staff, 'maintenance_records', 'performedAt');
+    await ok(1, staff, 'maintenance_plans', 'nextDueAt', { status: 'active' });
+    await ok(1, staff, 'machines', 'name', { status: 'operational' });
+  }
+  await ok(1, 'tech1', 'work_orders', 'createdAt', { owner: 'assignedTechnicianId', status: 'assigned' });
+  await ok(1, 'tech1', 'maintenance_records', 'performedAt', { owner: 'performedById' });
+  await ok(1, 'op1', 'fault_reports', 'reportedAt', { owner: 'reporterId', status: 'open' });
+  await denied('tech1', 'work_orders', 'createdAt');
+  await denied('tech1', 'maintenance_records', 'performedAt');
+  await denied('tech1', 'fault_reports', 'reportedAt');
+  await denied('op1', 'fault_reports', 'reportedAt');
+  await denied('op1', 'work_orders', 'createdAt');
+  await denied('op1', 'maintenance_records', 'performedAt');
+  await denied('op1', 'maintenance_plans', 'nextDueAt');
+  await denied('off1', 'fault_reports', 'reportedAt', { owner: 'reporterId' });
 });
