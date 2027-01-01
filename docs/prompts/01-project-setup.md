@@ -17,3 +17,10 @@ Run the existing available analysis/test or Android build check if the local too
 
 ## Out of scope and report
 No Firebase services, business screens, mock feature data, Storage, Blaze dependency, or package sweep. Finish with changed files, checks run and results, and remaining setup issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-1.1** The existing starter is kept; app name and Android application ID identify FactoryCare. Check: `android/app/build.gradle.kts`, `AndroidManifest.xml`
+- **AC-1.2** Android builds and no feature, Firebase file or package sweep is part of this step. Check: `flutter build apk --debug`, git diff of P01
+
+## Outputs
+`android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/kotlin/com/enescatalbas/factorycare/MainActivity.kt`, `lib/main.dart`.

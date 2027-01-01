@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/text/turkish.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../maintenance/presentation/maintenance_widgets.dart';
 import '../../maintenance/providers/maintenance_providers.dart';
@@ -42,13 +43,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           onBack: () => context.go('/dashboard'),
         ),
         data: (all) {
-          final q = _search.trim().toLowerCase();
+          final q = searchKey(_search);
           final shown = [
             for (final p in all)
               if ((!_lowOnly || p.isLow) &&
                   (q.isEmpty ||
-                      p.name.toLowerCase().contains(q) ||
-                      p.code.toLowerCase().contains(q)))
+                      searchKey(p.name).contains(q) ||
+                      searchKey(p.code).contains(q)))
                 p,
           ];
           if (all.isEmpty) {

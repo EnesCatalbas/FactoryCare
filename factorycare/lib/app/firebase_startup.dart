@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../core/text/turkish.dart';
 import 'app_theme.dart';
 
 /// Initializes Firebase from the owner-provided native Android configuration
@@ -44,6 +45,9 @@ class _FirebaseStartupGateState extends State<FirebaseStartupGate> {
         if (snapshot.connectionState != ConnectionState.done) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+            locale: appLocale,
+            supportedLocales: appSupportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
             theme: buildAppTheme(),
             home: const Scaffold(
               body: Center(child: CircularProgressIndicator()),
@@ -54,6 +58,9 @@ class _FirebaseStartupGateState extends State<FirebaseStartupGate> {
           debugPrint('Firebase initialization failed: ${snapshot.error}');
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+            locale: appLocale,
+            supportedLocales: appSupportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
             theme: buildAppTheme(),
             home: Scaffold(
               body: SafeArea(

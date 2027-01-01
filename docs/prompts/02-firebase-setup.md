@@ -17,3 +17,12 @@ Check Firebase initialization path, static/analyzer state, and Rules syntax/test
 
 ## Out of scope and report
 No business UI, seed admin from client, production secrets, uploads, or Blaze upgrade. Report changed files, tests/checks with outcomes, manual prerequisites, and remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-2.1** A failed Firebase start is visible and can be retried. Test: `widget_test.dart` — "shows visible error and retries when Firebase init fails"
+- **AC-2.2** Access is denied by default, also for unknown collections. Test: `rules.test.mjs` — "unauthenticated users cannot read or write anything", "authenticated user without a profile is denied"
+- **AC-2.3** Self-registration can only create an active Operator with the own UID. Test: `rules.test.mjs` — "public registration creates only an active Operator with own UID", "registration rejects privileged roles"
+- **AC-2.4** Exactly the 15 documented collections exist. Test: `widget_test.dart` — "exactly 15 collections and 4 roles are defined"; `index_coverage_test.dart` — "Security Rules match exactly the 15 documented collections"
+
+## Outputs
+`firestore.rules`, `firestore.indexes.json`, `firebase.json`, `lib/app/firebase_startup.dart`, `lib/shared/firebase/firestore_collections.dart`, `firestore-tests/`.

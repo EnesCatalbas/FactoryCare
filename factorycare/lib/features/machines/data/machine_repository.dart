@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/text/turkish.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../models/machine.dart';
 import 'machine_validation.dart';
@@ -121,10 +122,9 @@ class FirestoreMachineRepository implements MachineRepository {
     int pageSize,
   ) async {
     // Firestore has no substring search: match by code prefix (codes are stored
-    // upper-case) and by name prefix as typed / capitalized. Each query is
+    // upper-case) and by name prefix as typed / capitalized (Turkish i/ı aware). Each query is
     // limited; line/status filters apply to this bounded result set.
     final upper = normalizeCode(term);
-    final capitalized = term[0].toUpperCase() + term.substring(1);
     Future<QuerySnapshot<Map<String, dynamic>>> prefix(
       String field,
       String p,
@@ -137,8 +137,7 @@ class FirestoreMachineRepository implements MachineRepository {
 
     final snaps = await Future.wait([
       prefix('code', upper),
-      prefix('name', term),
-      if (capitalized != term) prefix('name', capitalized),
+      for (final v in prefixVariants(term)) prefix('name', v),
     ]);
     final byId = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
     var truncated = false;

@@ -53,3 +53,6 @@ app.*.map.json
 /firestore-debug.log
 /ui-debug.log
 firestore-tests/node_modules/
+
+# Demo seeding: real account e-mails stay local (docs/demo-data.md)
+firestore-tests/demo-seed/accounts.local.json

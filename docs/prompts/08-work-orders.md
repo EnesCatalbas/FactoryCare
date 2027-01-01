@@ -17,3 +17,13 @@ Test creation from fault, assignment, assigned technician progression, non-assig
 
 ## Out of scope and report
 No SLA engine, approval chain, automated dispatch, notifications platform, or extra collection. Report changed files, tests/checks and outcomes, remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-8.1** A Manager creates a work order from a fault and assigns an active Technician. Test: `work_order_test.dart` — "created from a fault: prefilled, linked, unassigned", "assigns a technician to an open order"
+- **AC-8.2** The assigned Technician starts and completes with a summary. Test: `work_order_test.dart` — "assigned technician starts then completes with a summary"; `rules.test.mjs` — "assigned technician can only progress allowed fields"
+- **AC-8.3** Other Technicians have no access. Test: `work_order_test.dart` — "a technician who is not the assignee gets no actions"; `rules.test.mjs` — "work order queries: technician own"
+- **AC-8.4** The Operator sees only a summary of the linked work. Test: `work_order_test.dart` — "operator sees a limited summary of the linked work order"
+- **AC-8.5** Cancelling keeps the record. Test: `work_order_test.dart` — "cancel needs confirmation and keeps the record"
+
+## Outputs
+`lib/features/work_orders/`, `test/features/work_orders/work_order_test.dart`.

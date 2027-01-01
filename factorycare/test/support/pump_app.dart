@@ -76,7 +76,7 @@ FakeAuthRepository signedInAs(String role) => FakeAuthRepository(
 )..profiles['u1'] = FakeAuthRepository.profile('user@firma.com', role: role);
 
 Future<void> openDrawer(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Open navigation menu'));
+  await tester.tap(find.byTooltip('Gezinme menüsünü aç'));
   await tester.pumpAndSettle();
 }
 

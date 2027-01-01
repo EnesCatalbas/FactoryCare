@@ -17,3 +17,12 @@ Test signed-in/out route behavior, role-specific destinations, state widgets and
 
 ## Out of scope and report
 No code generation, DI framework, analytics, Storage, extra packages without justification or unrelated module implementation. Report changed files, checks/tests and outcomes, remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-4.1** Signed-out users never reach protected routes. Test: `shell_test.dart` — "signed-out deep link goes to Login, never to protected content"
+- **AC-4.2** Each role sees only its own destinations. Test: `core_test.dart` — "operator sees only dashboard, machines, faults and own reports", "manager cannot manage users or roles", "admin sees everything"
+- **AC-4.3** Permission errors are not masked and a failed write never shows success. Test: `core_test.dart` — "permission errors are never masked as other kinds", "runWithFeedback never shows success when the write fails"
+- **AC-4.4** The shell fits a small Android screen with large text. Test: `shell_test.dart` — "shell, drawer and placeholders do not overflow for $role"
+
+## Outputs
+`lib/app/app_shell.dart`, `lib/app/app_theme.dart`, `lib/core/`, `test/app/shell_test.dart`, `test/core/core_test.dart`.

@@ -238,7 +238,7 @@ void main() {
       );
       await tester.tap(find.text('Seçilmedi'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Tamam'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kaydet'));
       await tester.pumpAndSettle();

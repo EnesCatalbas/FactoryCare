@@ -35,7 +35,7 @@ firebase emulators:exec --only firestore --project demo-factorycare "cd firestor
 flutter build apk --debug --android-project-arg e2e=true -t integration_test/app_flow_test.dart
 firebase emulators:exec --only auth,firestore --project demo-factorycare "flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_flow_test.dart --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk -d <android-emülatör-kimliği>"
 ```
-Android emülatörü gerekir (test bilgisayara `10.0.2.2` ile ulaşır). `flutter test integration_test` kullanmayın: gerçek uygulamayı cihazdan kaldırabilir. Testten sonra normal APK'yı `flutter build apk --debug` ile yeniden derleyin.
+Türkçe karakter testi için iki komutta da hedefi `integration_test/turkish_text_test.dart` yapın. Android emülatörü gerekir (test bilgisayara `10.0.2.2` ile ulaşır). `flutter test integration_test` kullanmayın: gerçek uygulamayı cihazdan kaldırabilir. Testten sonra normal APK'yı `flutter build apk --debug` ile yeniden derleyin.
 
 ## 4. Rules tasarım notları ve varsayımlar
 - Varsayılan ret; yalnız `04` dosyasındaki 15 koleksiyon eşleşir, alt koleksiyon yoktur.

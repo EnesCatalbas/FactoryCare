@@ -17,3 +17,12 @@ Check each role’s visible metrics, real Firestore data, empty/error states and
 
 ## Out of scope and report
 No analytics service, chart package, push notifications, Storage or new collection. Report changed files, checks/tests and outcomes, remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-5.1** Admin and Manager see all six indicators. Test: `dashboard_test.dart` — "admin: six real-data cards with counts"
+- **AC-5.2** Operator and Technician counts are limited to their own scope. Test: `dashboard_test.dart` — "operator sees machines and own faults only", "technician sees assigned-work scope and no fault metrics"; `rules.test.mjs` — "P05 dashboard count queries"
+- **AC-5.3** A failed count is shown as an error, never as zero. Test: `dashboard_test.dart` — "a failed count is an error, never zero"
+- **AC-5.4** Cards open the matching list or filter. Test: `dashboard_test.dart` — "cards open the matching list or filter"
+
+## Outputs
+`lib/features/dashboard/`, `test/features/dashboard/dashboard_test.dart`.

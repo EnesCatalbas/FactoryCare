@@ -16,12 +16,15 @@ Bu paket, bir kaç haftalık Android MVP için Türkçe işlevsel/teknik şartna
 | `09-testing-strategy.md` | Test planı ve güvenlik/kabul kapsamı |
 | `10-development-roadmap.md` | Bağımlılıklara göre 14 günlük plan |
 | `11-pdd-workflow.md` | Claude Code görev döngüsü ve prompt kullanımı |
+| `12-issue-log.md` | Bildirilen sorunlar: neden, çözüm, doğrulama, önlem |
 
 ## Modül özetleri
 `modules/authentication-profile.md`, `dashboard.md`, `machine-management.md`, `fault-management.md`, `work-order-management.md`, `maintenance-management.md`, `inventory-management.md` ve `user-role-management-reporting.md`; amaç, kapsam, izin, akış, doğrulama, kabul, test ve bağımlılıkları tanımlar.
 
 ## Sıralı Claude Code promptları
-`prompts/01-project-setup.md` ile `13-testing-and-finalization.md` dosyalarını sırayla kullanın. Her prompt okunacak dosyaları belirtir; Claude’dan mevcut projeyi incelemesini, ilgisiz işlevleri korumasını ve kapsam, güvenlik, test, kabul ile rapor maddelerine uymasını ister.
+`prompts/01-project-setup.md` ile `13-testing-and-finalization.md` dosyalarını sırayla kullanın; `14-turkish-text-support.md` teslim sonrası düzeltme, `15-demo-data-seeding.md` demo verisi promptudur. Yöntem, prompt şablonu ve prompt → kod → test tablosu `prompts/README.md` içindedir. Her prompt okunacak dosyaları belirtir; Claude’dan mevcut projeyi incelemesini, ilgisiz işlevleri korumasını ve kapsam, güvenlik, test, kabul ile rapor maddelerine uymasını ister.
+
+Sunum için demo verisi: `demo-data.md` (prompt: `prompts/15-demo-data-seeding.md`).
 
 ## Kapsam kararı ve varsayımlar
 - Metinde doğrudan çelişki vardır: akademik 4.4 fotoğraf/ekler için Firebase Storage isterken açık faturalandırma koşulu Spark uyumluluğu ve MVP’de Storage kullanılmamasını ister. Bu paket, açık no-Blaze MVP koşulunu uygular: ekler MVP dışındadır; Storage gelecekte faturalandırma yeniden incelenirse değerlendirilebilir. Bu, öğretim görevlisine açıklanması gereken akademik gereksinim istisnasıdır.

@@ -19,7 +19,7 @@ abstract final class MachineValidators {
       return 'Makine kodu 2-30 karakter olmalı.';
     }
     if (!_code.hasMatch(t)) {
-      return 'Kod yalnızca harf, rakam, nokta, tire ve alt çizgi içerebilir.';
+      return 'Kod yalnızca A-Z harfleri (Ç, Ğ, İ, Ö, Ş, Ü olmadan), rakam, nokta, tire ve alt çizgi içerebilir.';
     }
     return null;
   }

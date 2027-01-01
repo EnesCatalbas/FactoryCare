@@ -17,3 +17,13 @@ Test register/login/logout/reset, duplicate/invalid credential handling, missing
 
 ## Out of scope and report
 No social login, MFA, Cloud Functions, extra collections or unrelated screens. Report modified files, tests run/results, and remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-3.1** Login, logout and wrong credentials behave as documented. Test: `widget_test.dart` — "login → dashboard → profile → logout → Login", "wrong password shows generic error and stays on Login"
+- **AC-3.2** Registration has no role selection and always creates an Operator. Test: `widget_test.dart` — "has no role selection"; `session_test.dart` — "registration creates an active Operator and a ready session"
+- **AC-3.3** Password reset never reveals whether an account exists. Test: `session_test.dart` — "password reset response never reveals whether the account exists"
+- **AC-3.4** Missing or disabled profiles never reach protected screens. Test: `widget_test.dart` — "missing profile never reaches the dashboard", "disabled profile is blocked and can only sign out"
+- **AC-3.5** Users cannot change their own role or status. Test: `widget_test.dart` — "saving updates the profile but never role or status"; `rules.test.mjs` — "users cannot change their own role, status, department or factory"
+
+## Outputs
+`lib/app/app.dart`, `lib/app/router.dart`, `lib/features/auth/`, `test/features/auth/`.

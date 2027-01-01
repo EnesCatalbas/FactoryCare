@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/text/turkish.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../auth/models/app_user.dart';
@@ -44,10 +45,10 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     }
     final state = ref.watch(userListProvider);
     final f = state.filters;
-    final q = _search.trim().toLowerCase();
+    final q = searchKey(_search);
     final shown = [
       for (final u in state.items)
-        if (q.isEmpty || u.displayName.toLowerCase().contains(q)) u,
+        if (q.isEmpty || searchKey(u.displayName).contains(q)) u,
     ];
 
     Widget body;

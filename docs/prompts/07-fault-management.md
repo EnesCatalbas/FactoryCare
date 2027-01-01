@@ -17,3 +17,13 @@ Test operator create and own read, foreign read denial, manager all-list/status 
 
 ## Out of scope and report
 No photos, files, push notification, IoT, Cloud Storage or extra collection. Report changed files, tests/checks and outcomes, and remaining issues.
+
+## Acceptance criteria (added after implementation)
+- **AC-7.1** An Operator creates a report under the own UID. Test: `fault_test.dart` — "operator creates a report owned by their uid"; `rules.test.mjs` — "operator creates own open fault only"
+- **AC-7.2** An Operator cannot read reports of others. Test: `fault_test.dart` — "permission denied on a foreign report"; `rules.test.mjs` — "operator reads only own faults"
+- **AC-7.3** A Manager sees all reports and triages them; resolving needs a summary. Test: `fault_test.dart` — "manager triages open to triaged and changes priority", "resolving requires a summary"; `rules.test.mjs` — "fault triage: transitions, summary requirement"
+- **AC-7.4** A Manager can continue to the work order with the fault as source. Test: `fault_test.dart` — "manager navigates to the work-order flow with the fault as source"
+- **AC-7.5** Double taps submit once and no attachment is offered. Test: `fault_test.dart` — "double tap submits once", "no file or image field is offered"
+
+## Outputs
+`lib/features/faults/`, `test/features/faults/fault_test.dart`.

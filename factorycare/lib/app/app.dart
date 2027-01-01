@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/text/turkish.dart';
 import 'app_theme.dart';
 import 'firebase_startup.dart';
 import 'router.dart';
@@ -32,6 +33,9 @@ class _RouterApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'FactoryCare',
       debugShowCheckedModeBanner: false,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       theme: buildAppTheme(),
       routerConfig: ref.watch(routerProvider),
     );
