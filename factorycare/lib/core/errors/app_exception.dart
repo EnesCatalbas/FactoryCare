@@ -1,3 +1,4 @@
+// P-1.2 – Hata türleri ve işlem (transaction)
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 

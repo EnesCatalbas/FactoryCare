@@ -1,3 +1,4 @@
+// P-10.1 – Stok modelleri ve doğrulama
 import '../models/inventory.dart';
 
 abstract final class InventoryValidators {

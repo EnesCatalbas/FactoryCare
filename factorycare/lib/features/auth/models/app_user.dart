@@ -1,3 +1,4 @@
+// P-3.1 – Kullanıcı modeli ve doğrulama
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../shared/firebase/firestore_collections.dart';

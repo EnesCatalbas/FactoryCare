@@ -140,7 +140,7 @@ void main() {
       expect(find.text('Arıza bildir'), findsOneWidget);
     });
 
-    testWidgets('manager sees all reports and can filter by priority', (
+    testWidgets('AC-16.4 manager sees all reports and can filter by priority', (
       tester,
     ) async {
       final faults = FakeFaultRepository(
@@ -276,7 +276,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('operator creates a report owned by their uid', (tester) async {
+    testWidgets('AC-7.1 operator creates a report owned by their uid', (
+      tester,
+    ) async {
       useTall(tester);
       final faults = FakeFaultRepository();
       await pumpApp(
@@ -381,7 +383,7 @@ void main() {
       expect(faults.faults, isEmpty);
     });
 
-    testWidgets('double tap submits once', (tester) async {
+    testWidgets('AC-7.5 double tap submits once', (tester) async {
       useTall(tester);
       final gate = Completer<void>();
       final faults = FakeFaultRepository()..writeGate = gate;
@@ -425,7 +427,7 @@ void main() {
       },
     );
 
-    testWidgets('permission denied on a foreign report', (tester) async {
+    testWidgets('AC-7.2 permission denied on a foreign report', (tester) async {
       final faults =
           FakeFaultRepository(faults: [sampleFault('a', reporter: 'other')])
             ..getFailure = const AppException(
@@ -443,7 +445,7 @@ void main() {
       expect(find.text('Arıza kaydı bulunamadı.'), findsOneWidget);
     });
 
-    testWidgets('manager triages open to triaged and changes priority', (
+    testWidgets('AC-7.3 manager triages open to triaged and changes priority', (
       tester,
     ) async {
       useTall(tester);
@@ -473,7 +475,7 @@ void main() {
       expect(find.text('Arıza kaydı güncellendi.'), findsOneWidget);
     });
 
-    testWidgets('resolving requires a summary', (tester) async {
+    testWidgets('AC-7.3 resolving requires a summary', (tester) async {
       useTall(tester);
       final faults = FakeFaultRepository(
         faults: [
@@ -547,7 +549,7 @@ void main() {
     });
 
     testWidgets(
-      'manager navigates to the work-order flow with the fault as source',
+      'AC-7.4 manager navigates to the work-order flow with the fault as source',
       (tester) async {
         useTall(tester);
         final faults = FakeFaultRepository(

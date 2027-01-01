@@ -48,7 +48,7 @@ void main() {
     });
 
     testWidgets(
-      'technician: work orders in bar; operations in drawer; no admin',
+      'AC-16.2 technician: work orders in bar; operations in drawer; no admin',
       (tester) async {
         await pumpApp(tester, signedInAs('technician'));
         expect(inBottomBar('İş Emirleri'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
     });
 
     testWidgets(
-      'signed-out deep link goes to Login, never to protected content',
+      'AC-4.1 signed-out deep link goes to Login, never to protected content',
       (tester) async {
         await pumpApp(tester, FakeAuthRepository());
         routerOf(tester).go('/users');
@@ -188,29 +188,30 @@ void main() {
       'maintenance_manager',
       'admin',
     ]) {
-      testWidgets('shell, drawer and placeholders do not overflow for $role', (
-        tester,
-      ) async {
-        useSmallPhone(tester, textScale: 1.3);
-        await pumpApp(tester, signedInAs(role));
-        expect(tester.takeException(), isNull);
+      testWidgets(
+        'AC-4.4 shell, drawer and placeholders do not overflow for $role',
+        (tester) async {
+          useSmallPhone(tester, textScale: 1.3);
+          await pumpApp(tester, signedInAs(role));
+          expect(tester.takeException(), isNull);
 
-        await openDrawer(tester);
-        expect(tester.takeException(), isNull);
-        await tester.tap(
-          find.descendant(
-            of: find.byType(Drawer),
-            matching: find.text(
-              role == 'technician' ? 'İş Emirleri' : 'Arızalar',
+          await openDrawer(tester);
+          expect(tester.takeException(), isNull);
+          await tester.tap(
+            find.descendant(
+              of: find.byType(Drawer),
+              matching: find.text(
+                role == 'technician' ? 'İş Emirleri' : 'Arızalar',
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
 
-    testWidgets('auth screens and state views fit a small phone', (
+    testWidgets('AC-16.6 auth screens and state views fit a small phone', (
       tester,
     ) async {
       useSmallPhone(tester, textScale: 1.3);

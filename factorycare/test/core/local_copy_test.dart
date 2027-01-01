@@ -105,17 +105,20 @@ void main() {
       expect(state(c), same(early));
     });
 
-    test('a disabled account is blocked by the server answer', () async {
-      repo.profiles['u1'] = _profile(status: 'inactive');
-      final c = _container(repo);
-      await _settle();
-      expect(state(c), isA<SessionReady>());
-      gate.complete();
-      await _settle();
-      expect(state(c), isA<SessionBlocked>());
-    });
+    test(
+      'AC-17.4 a disabled account is blocked by the server answer',
+      () async {
+        repo.profiles['u1'] = _profile(status: 'inactive');
+        final c = _container(repo);
+        await _settle();
+        expect(state(c), isA<SessionReady>());
+        gate.complete();
+        await _settle();
+        expect(state(c), isA<SessionBlocked>());
+      },
+    );
 
-    test('a changed role replaces the local one', () async {
+    test('AC-17.4 a changed role replaces the local one', () async {
       repo.localProfiles['u1'] = _profile(role: 'admin');
       repo.profiles['u1'] = _profile(role: 'operator');
       final c = _container(repo);
@@ -153,7 +156,7 @@ void main() {
       }
     });
 
-    test('a new sign-in waits for the server', () async {
+    test('AC-17.4 a new sign-in waits for the server', () async {
       final fresh = FakeAuthRepository()
         ..addAccount('user@firma.com', 'x', uid: 'u1', profile: _profile())
         ..localProfiles['u1'] = _profile()
@@ -170,26 +173,31 @@ void main() {
   });
 
   group('list', () {
-    test('shows the local page while loading, then the server page', () async {
-      final server = _SlowFaults(faults: [sampleFault('a'), sampleFault('b')]);
-      final c = _container(
-        _signedIn(),
-        server: server,
-        local: FakeFaultRepository(faults: [sampleFault('a')]),
-      );
-      c.listen(faultListProvider, (_, _) {});
-      await _settle();
-      c.read(faultListProvider.notifier).start(const FaultFilters());
-      await _settle();
-      var s = c.read(faultListProvider);
-      expect((s.items.length, s.loading, s.hasMore), (1, true, false));
-      server.gate.complete();
-      await _settle();
-      s = c.read(faultListProvider);
-      expect((s.items.length, s.loading), (2, false));
-    });
+    test(
+      'AC-17.1 shows the local page while loading, then the server page',
+      () async {
+        final server = _SlowFaults(
+          faults: [sampleFault('a'), sampleFault('b')],
+        );
+        final c = _container(
+          _signedIn(),
+          server: server,
+          local: FakeFaultRepository(faults: [sampleFault('a')]),
+        );
+        c.listen(faultListProvider, (_, _) {});
+        await _settle();
+        c.read(faultListProvider.notifier).start(const FaultFilters());
+        await _settle();
+        var s = c.read(faultListProvider);
+        expect((s.items.length, s.loading, s.hasMore), (1, true, false));
+        server.gate.complete();
+        await _settle();
+        s = c.read(faultListProvider);
+        expect((s.items.length, s.loading), (2, false));
+      },
+    );
 
-    test('an empty local copy is not shown as an empty list', () async {
+    test('AC-17.2 an empty local copy is not shown as an empty list', () async {
       final c = _container(_signedIn(), server: _SlowFaults());
       c.listen(faultListProvider, (_, _) {});
       await _settle();
@@ -198,7 +206,7 @@ void main() {
       expect(c.read(faultListProvider).loading, isTrue);
     });
 
-    test('a denied read removes the local records', () async {
+    test('AC-17.3 a denied read removes the local records', () async {
       final server = _SlowFaults()
         ..listFailure = const AppException(AppErrorKind.permissionDenied, 'x');
       final c = _container(
@@ -218,52 +226,56 @@ void main() {
       expect(s.error?.kind, AppErrorKind.permissionDenied);
     });
 
-    test('a role change reloads the open list with the new scope', () async {
-      final gate = Completer<void>();
-      final auth = _signedIn()
-        ..profiles['u1'] = _profile(role: 'operator')
-        ..localProfiles['u1'] = _profile()
-        ..profileGate = gate;
-      final server = FakeFaultRepository(faults: [sampleFault('a')]);
-      final c = _container(auth, server: server);
-      c.listen(faultListProvider, (_, _) {});
-      await _settle();
-      await c.read(faultListProvider.notifier).start(const FaultFilters());
-      gate.complete();
-      await _settle();
-      expect(server.listedScopes.map((s) => s.ownOnly), [false, true]);
-      expect(c.read(faultListProvider).loading, isFalse);
-    });
+    test(
+      'AC-17.5 a role change reloads the open list with the new scope',
+      () async {
+        final gate = Completer<void>();
+        final auth = _signedIn()
+          ..profiles['u1'] = _profile(role: 'operator')
+          ..localProfiles['u1'] = _profile()
+          ..profileGate = gate;
+        final server = FakeFaultRepository(faults: [sampleFault('a')]);
+        final c = _container(auth, server: server);
+        c.listen(faultListProvider, (_, _) {});
+        await _settle();
+        await c.read(faultListProvider.notifier).start(const FaultFilters());
+        gate.complete();
+        await _settle();
+        expect(server.listedScopes.map((s) => s.ownOnly), [false, true]);
+        expect(c.read(faultListProvider).loading, isFalse);
+      },
+    );
   });
 
-  testWidgets('detail shows the local record until the server answers', (
-    tester,
-  ) async {
-    final server = _SlowFaults(faults: [sampleFault('a', title: 'Yeni')]);
-    final c = _container(
-      _signedIn(),
-      server: server,
-      local: FakeFaultRepository(faults: [sampleFault('a', title: 'Eski')]),
-    );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: c,
-        child: const MaterialApp(
-          home: Scaffold(body: FaultDetailScreen(faultId: 'a')),
+  testWidgets(
+    'AC-17.1 detail shows the local record until the server answers',
+    (tester) async {
+      final server = _SlowFaults(faults: [sampleFault('a', title: 'Yeni')]);
+      final c = _container(
+        _signedIn(),
+        server: server,
+        local: FakeFaultRepository(faults: [sampleFault('a', title: 'Eski')]),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: const MaterialApp(
+            home: Scaffold(body: FaultDetailScreen(faultId: 'a')),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Eski'), findsOneWidget);
-    expect(find.byType(LoadingView), findsNothing);
-    server.gate.complete();
-    await tester.pumpAndSettle();
-    expect(find.text('Yeni'), findsOneWidget);
-    expect(find.text('Eski'), findsNothing);
-  });
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Eski'), findsOneWidget);
+      expect(find.byType(LoadingView), findsNothing);
+      server.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Yeni'), findsOneWidget);
+      expect(find.text('Eski'), findsNothing);
+    },
+  );
 
-  test('server result and error win over the local copy', () {
+  test('AC-17.1 server result and error win over the local copy', () {
     const local = AsyncData<String?>('yerel');
     expect(withLocalCopy(const AsyncLoading<String?>(), local).value, 'yerel');
     expect(withLocalCopy(const AsyncData<String?>(null), local).value, isNull);
@@ -273,7 +285,7 @@ void main() {
     );
   });
 
-  test('machine names are downloaded once for several pages', () async {
+  test('AC-17.6 machine names are downloaded once for several pages', () async {
     final machines = FakeMachineRepository(machines: [sampleMachine('1')]);
     final c = _container(_signedIn(), machines: machines);
     await _settle();

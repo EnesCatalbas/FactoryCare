@@ -1,7 +1,8 @@
+// P-7.1 – Arıza modeli ve doğrulama
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-/// Fault priority (`low|normal|high|critical`, docs/08-business-rules.md).
+/// Fault priority (`low|normal|high|critical`, prompts/Rules/ValidationRules.md).
 enum FaultPriority {
   low('low', 'Düşük', Icons.arrow_downward),
   normal('normal', 'Normal', Icons.remove),

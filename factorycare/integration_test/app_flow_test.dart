@@ -151,7 +151,9 @@ void main() {
 
   late String machineId, faultId, orderId, partId, warehouseId, planId;
 
-  testWidgets('1. registration in the app creates an Operator', (tester) async {
+  testWidgets('AC-13.1 1. registration in the app creates an Operator', (
+    tester,
+  ) async {
     await startApp(tester);
     await waitFor(tester, find.text('Giriş yap'));
     go(tester, '/register');
@@ -361,7 +363,7 @@ void main() {
     );
   });
 
-  testWidgets('7. assigned Technician completes the job in the app', (
+  testWidgets('AC-13.1 7. assigned Technician completes the job in the app', (
     tester,
   ) async {
     await signIn('tech');
@@ -456,200 +458,205 @@ void main() {
     );
   });
 
-  testWidgets('9. every role: dashboard and report queries pass the Rules', (
-    tester,
-  ) async {
-    for (final (who, role) in [
-      ('admin', RoleIds.admin),
-      ('mgr', RoleIds.maintenanceManager),
-      ('tech', RoleIds.technician),
-      ('op', RoleIds.operator),
-    ]) {
-      await signIn(who);
-      final now = DateTime.now();
-      final user = (await auth().loadProfile(uids[who]!))!;
-      for (final m in metricsFor(user, now)) {
-        await FirestoreDashboardRepository().count(
-          metricQueryFor(m, user, now)!,
-        );
-      }
-      for (final s in ReportSection.forRole(role)) {
-        for (final status in [null, ...s.statuses.map((x) => x.value)]) {
-          final q = reportQueryFor(
-            ReportFilters(section: s, status: status),
-            uid: user.uid,
-            roleId: role,
-            now: now,
-          )!;
-          final reports = FirestoreReportRepository();
-          final n = await reports.count(q);
-          final page = await reports.list(q);
-          expect(
-            page.items.length,
-            n < 20 ? n : 20,
-            reason: '$who/${s.name}/$status',
+  testWidgets(
+    'AC-13.1 9. every role: dashboard and report queries pass the Rules',
+    (tester) async {
+      for (final (who, role) in [
+        ('admin', RoleIds.admin),
+        ('mgr', RoleIds.maintenanceManager),
+        ('tech', RoleIds.technician),
+        ('op', RoleIds.operator),
+      ]) {
+        await signIn(who);
+        final now = DateTime.now();
+        final user = (await auth().loadProfile(uids[who]!))!;
+        for (final m in metricsFor(user, now)) {
+          await FirestoreDashboardRepository().count(
+            metricQueryFor(m, user, now)!,
           );
         }
-      }
-    }
-  });
-
-  testWidgets('10. every destination opens for its roles without an error', (
-    tester,
-  ) async {
-    final details = {
-      '/machines/new',
-      '/machines/$machineId',
-      '/machines/$machineId/edit',
-      '/faults/new',
-      '/faults/$faultId',
-      '/work-orders/new',
-      '/work-orders/$orderId',
-      '/maintenance-plans/new',
-      '/maintenance-plans/$planId',
-      '/maintenance-plans/$planId/edit',
-      '/maintenance-plans/records',
-      '/inventory/new',
-      '/inventory/$partId',
-      '/inventory/$partId/edit',
-      '/inventory/movements',
-      '/inventory/movements/new',
-      '/users/${uids['tech']}',
-      '/users/${uids['tech']}/edit',
-      '/profile',
-      '/settings',
-    };
-    for (final (who, role) in [
-      ('admin', RoleIds.admin),
-      ('mgr', RoleIds.maintenanceManager),
-      ('tech', RoleIds.technician),
-      ('op', RoleIds.operator),
-    ]) {
-      await signIn(who);
-      await startApp(tester);
-      await waitFor(tester, find.textContaining('Hoş geldiniz'));
-      final routes = [
-        for (final d in AppDestinations.forRole(role)) d.route,
-        ...details.where((r) => AppDestinations.canAccess(role, r)),
-      ];
-      for (final route in routes) {
-        // Technicians have no direct fault access (documented limitation).
-        if (role == RoleIds.technician && route == '/faults/$faultId') continue;
-        go(tester, route);
-        // Let the queries finish: no spinner left, within 10 seconds.
-        for (var i = 0; i < 100; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-          if (i > 3 &&
-              find.byType(CircularProgressIndicator).evaluate().isEmpty &&
-              find.byType(LinearProgressIndicator).evaluate().isEmpty) {
-            break;
+        for (final s in ReportSection.forRole(role)) {
+          for (final status in [null, ...s.statuses.map((x) => x.value)]) {
+            final q = reportQueryFor(
+              ReportFilters(section: s, status: status),
+              uid: user.uid,
+              roleId: role,
+              now: now,
+            )!;
+            final reports = FirestoreReportRepository();
+            final n = await reports.count(q);
+            final page = await reports.list(q);
+            expect(
+              page.items.length,
+              n < 20 ? n : 20,
+              reason: '$who/${s.name}/$status',
+            );
           }
         }
-        final why = '$who $route';
-        expect(tester.takeException(), isNull, reason: why);
-        expect(
-          find.byType(CircularProgressIndicator),
-          findsNothing,
-          reason: why,
-        );
-        expect(find.byType(ErrorView), findsNothing, reason: why);
-        expect(find.byType(AccessDeniedView), findsNothing, reason: why);
-        expect(find.textContaining('alınamadı'), findsNothing, reason: why);
       }
-      await tester.pumpWidget(const SizedBox());
-      await auth().signOut();
-    }
-  });
+    },
+  );
 
-  testWidgets('11. definitions: used ones stay, unused ones can be deleted', (
-    tester,
-  ) async {
-    final refs = FirestoreReferenceRepository();
-    final db = FirebaseFirestore.instance;
-    const server = GetOptions(source: Source.server);
-    Future<ReferenceItem> byId(ReferenceKind kind, String id) async {
-      final snap = await db.collection(kind.collection).doc(id).get(server);
-      return ReferenceItem.tryParse(kind, id, snap.data())!;
-    }
+  testWidgets(
+    'AC-13.2 10. every destination opens for its roles without an error',
+    (tester) async {
+      final details = {
+        '/machines/new',
+        '/machines/$machineId',
+        '/machines/$machineId/edit',
+        '/faults/new',
+        '/faults/$faultId',
+        '/work-orders/new',
+        '/work-orders/$orderId',
+        '/maintenance-plans/new',
+        '/maintenance-plans/$planId',
+        '/maintenance-plans/$planId/edit',
+        '/maintenance-plans/records',
+        '/inventory/new',
+        '/inventory/$partId',
+        '/inventory/$partId/edit',
+        '/inventory/movements',
+        '/inventory/movements/new',
+        '/users/${uids['tech']}',
+        '/users/${uids['tech']}/edit',
+        '/profile',
+        '/settings',
+      };
+      for (final (who, role) in [
+        ('admin', RoleIds.admin),
+        ('mgr', RoleIds.maintenanceManager),
+        ('tech', RoleIds.technician),
+        ('op', RoleIds.operator),
+      ]) {
+        await signIn(who);
+        await startApp(tester);
+        await waitFor(tester, find.textContaining('Hoş geldiniz'));
+        final routes = [
+          for (final d in AppDestinations.forRole(role)) d.route,
+          ...details.where((r) => AppDestinations.canAccess(role, r)),
+        ];
+        for (final route in routes) {
+          // Technicians have no direct fault access (documented limitation).
+          if (role == RoleIds.technician && route == '/faults/$faultId') {
+            continue;
+          }
+          go(tester, route);
+          // Let the queries finish: no spinner left, within 10 seconds.
+          for (var i = 0; i < 100; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            if (i > 3 &&
+                find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+                find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+              break;
+            }
+          }
+          final why = '$who $route';
+          expect(tester.takeException(), isNull, reason: why);
+          expect(
+            find.byType(CircularProgressIndicator),
+            findsNothing,
+            reason: why,
+          );
+          expect(find.byType(ErrorView), findsNothing, reason: why);
+          expect(find.byType(AccessDeniedView), findsNothing, reason: why);
+          expect(find.textContaining('alınamadı'), findsNothing, reason: why);
+        }
+        await tester.pumpWidget(const SizedBox());
+        await auth().signOut();
+      }
+    },
+  );
 
-    // The Manager adds one unused definition of each kind and renames it.
-    await signIn('mgr');
-    final usedLine = await byId(
-      ReferenceKind.productionLine,
-      (await db.doc('machines/$machineId').get(server))['productionLineId']
-          as String,
-    );
-    final usedFactoryId = usedLine.factoryId!;
-    final unused = <ReferenceItem>[];
-    for (final kind in ReferenceKind.values) {
-      final factoryId = kind == ReferenceKind.productionLine
-          ? usedFactoryId
-          : null;
-      final item = await refs.create(
-        ReferenceInput(
-          kind: kind,
-          name: 'Silinecek',
-          code: 'X$run',
-          factoryId: factoryId,
-        ),
+  testWidgets(
+    'AC-6.6 11. definitions: used ones stay, unused ones can be deleted',
+    (tester) async {
+      final refs = FirestoreReferenceRepository();
+      final db = FirebaseFirestore.instance;
+      const server = GetOptions(source: Source.server);
+      Future<ReferenceItem> byId(ReferenceKind kind, String id) async {
+        final snap = await db.collection(kind.collection).doc(id).get(server);
+        return ReferenceItem.tryParse(kind, id, snap.data())!;
+      }
+
+      // The Manager adds one unused definition of each kind and renames it.
+      await signIn('mgr');
+      final usedLine = await byId(
+        ReferenceKind.productionLine,
+        (await db.doc('machines/$machineId').get(server))['productionLineId']
+            as String,
       );
-      await refs.update(
-        item.id,
-        ReferenceInput(
-          kind: kind,
-          name: 'Yeni ad',
-          code: 'X$run',
-          factoryId: factoryId,
-        ),
-      );
-      await refs.setActive(item, false);
-      final saved = await byId(kind, item.id);
-      expect((saved.name, saved.isActive), ('Yeni ad', false));
-      expect(saved.factoryId, factoryId);
-      unused.add(saved);
-    }
-    // Only an Admin deletes.
-    await expectLater(
-      refs.delete(unused.last),
-      _fails(AppErrorKind.permissionDenied),
-    );
-
-    await signIn('admin');
-    for (final item in unused) {
-      await refs.delete(item);
-      final snap = await db
-          .collection(item.kind.collection)
-          .doc(item.id)
-          .get(server);
-      expect(snap.exists, isFalse, reason: item.kind.name);
-    }
-
-    // Definitions in use: refused while active and also when inactive.
-    final machine = await db.doc('machines/$machineId').get(server);
-    final used = [
-      usedLine,
-      await byId(ReferenceKind.factory, usedFactoryId),
-      await byId(
-        ReferenceKind.machineCategory,
-        machine['categoryId'] as String,
-      ),
-      await byId(ReferenceKind.warehouse, warehouseId),
-    ];
-    for (final item in used) {
-      await expectLater(refs.delete(item), _fails(AppErrorKind.validation));
-      await refs.setActive(item, false);
-      await expectLater(
-        refs.delete(item),
-        throwsA(
-          isA<AppException>().having(
-            (e) => e.message,
-            'message',
-            contains('kullanıldığı için silinemez'),
+      final usedFactoryId = usedLine.factoryId!;
+      final unused = <ReferenceItem>[];
+      for (final kind in ReferenceKind.values) {
+        final factoryId = kind == ReferenceKind.productionLine
+            ? usedFactoryId
+            : null;
+        final item = await refs.create(
+          ReferenceInput(
+            kind: kind,
+            name: 'Silinecek',
+            code: 'X$run',
+            factoryId: factoryId,
           ),
-        ),
+        );
+        await refs.update(
+          item.id,
+          ReferenceInput(
+            kind: kind,
+            name: 'Yeni ad',
+            code: 'X$run',
+            factoryId: factoryId,
+          ),
+        );
+        await refs.setActive(item, false);
+        final saved = await byId(kind, item.id);
+        expect((saved.name, saved.isActive), ('Yeni ad', false));
+        expect(saved.factoryId, factoryId);
+        unused.add(saved);
+      }
+      // Only an Admin deletes.
+      await expectLater(
+        refs.delete(unused.last),
+        _fails(AppErrorKind.permissionDenied),
       );
-      await refs.setActive(item, true);
-    }
-    await auth().signOut();
-  });
+
+      await signIn('admin');
+      for (final item in unused) {
+        await refs.delete(item);
+        final snap = await db
+            .collection(item.kind.collection)
+            .doc(item.id)
+            .get(server);
+        expect(snap.exists, isFalse, reason: item.kind.name);
+      }
+
+      // Definitions in use: refused while active and also when inactive.
+      final machine = await db.doc('machines/$machineId').get(server);
+      final used = [
+        usedLine,
+        await byId(ReferenceKind.factory, usedFactoryId),
+        await byId(
+          ReferenceKind.machineCategory,
+          machine['categoryId'] as String,
+        ),
+        await byId(ReferenceKind.warehouse, warehouseId),
+      ];
+      for (final item in used) {
+        await expectLater(refs.delete(item), _fails(AppErrorKind.validation));
+        await refs.setActive(item, false);
+        await expectLater(
+          refs.delete(item),
+          throwsA(
+            isA<AppException>().having(
+              (e) => e.message,
+              'message',
+              contains('kullanıldığı için silinemez'),
+            ),
+          ),
+        );
+        await refs.setActive(item, true);
+      }
+      await auth().signOut();
+    },
+  );
 }

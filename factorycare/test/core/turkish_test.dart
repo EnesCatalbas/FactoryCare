@@ -15,7 +15,7 @@ void main() {
     expect(turkishUpper('ığdır işçi çöşü'), 'IĞDIR İŞÇİ ÇÖŞÜ');
   });
 
-  test('search ignores case for Turkish and for ASCII brand names', () {
+  test('AC-14.3 search ignores case for Turkish and for ASCII brand names', () {
     bool finds(String text, String q) => searchKey(text).contains(searchKey(q));
     expect(finds('IŞIK Presi', 'ışık'), isTrue);
     expect(finds('Işık Presi', 'IŞIK'), isTrue);
@@ -38,7 +38,9 @@ void main() {
     expect(MachineValidators.code('snz-01'), isNull);
   });
 
-  testWidgets('the whole app runs in the Turkish locale', (tester) async {
+  testWidgets('AC-14.4 the whole app runs in the Turkish locale', (
+    tester,
+  ) async {
     await pumpApp(tester, FakeAuthRepository());
     final context = tester.element(find.byType(Scaffold).first);
     expect(Localizations.localeOf(context), appLocale);
@@ -49,15 +51,18 @@ void main() {
     );
   });
 
-  test('source files are valid UTF-8 without BOM or corrupted letters', () {
-    final corrupted = RegExp(
-      '[ÃÄÅ][\u0080-\u00bf\u0152-\u0178]|\ufffd|[ðþýÐÞÝ]',
-    );
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
-      final bytes = f.readAsBytesSync();
-      expect(bytes.take(3), isNot([0xEF, 0xBB, 0xBF]), reason: f.path);
-      expect(utf8.decode(bytes), isNot(contains(corrupted)), reason: f.path);
-    }
-  });
+  test(
+    'AC-14.5 source files are valid UTF-8 without BOM or corrupted letters',
+    () {
+      final corrupted = RegExp(
+        '[ÃÄÅ][\u0080-\u00bf\u0152-\u0178]|\ufffd|[ðþýÐÞÝ]',
+      );
+      for (final f in Directory('lib').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        final bytes = f.readAsBytesSync();
+        expect(bytes.take(3), isNot([0xEF, 0xBB, 0xBF]), reason: f.path);
+        expect(utf8.decode(bytes), isNot(contains(corrupted)), reason: f.path);
+      }
+    },
+  );
 }

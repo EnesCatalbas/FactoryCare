@@ -102,7 +102,7 @@ void main() {
     await FirebaseAuth.instance.signOut();
   }
 
-  testWidgets('Manager sees the whole factory', (tester) async {
+  testWidgets('AC-15.5 Manager sees the whole factory', (tester) async {
     await check(
       tester,
       'manager',
@@ -127,7 +127,7 @@ void main() {
     );
   });
 
-  testWidgets('Technician sees the assigned work', (tester) async {
+  testWidgets('AC-15.5 Technician sees the assigned work', (tester) async {
     await check(
       tester,
       'technician1',
@@ -140,7 +140,7 @@ void main() {
     );
   });
 
-  testWidgets('Operator sees only own faults', (tester) async {
+  testWidgets('AC-15.5 Operator sees only own faults', (tester) async {
     await check(
       tester,
       'operator3',
@@ -153,7 +153,9 @@ void main() {
     );
   });
 
-  testWidgets('the existing Admin sees the same operation', (tester) async {
+  testWidgets('AC-15.5 the existing Admin sees the same operation', (
+    tester,
+  ) async {
     await check(
       tester,
       'admin',

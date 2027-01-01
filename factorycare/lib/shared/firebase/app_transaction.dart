@@ -1,3 +1,4 @@
+// P-1.2 – Hata türleri ve işlem (transaction)
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/errors/app_exception.dart';

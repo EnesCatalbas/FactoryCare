@@ -38,7 +38,7 @@ void main() {
                 .containsAll(equal);
       });
 
-  test('every list, report and dashboard query has its composite index', () {
+  test('AC-13.3 every list, report and dashboard query has its composite index', () {
     const c = (
       faults: FirestoreCollections.faultReports,
       orders: FirestoreCollections.workOrders,
@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('Security Rules match exactly the documented collections', () {
+  test('AC-2.4 Security Rules match exactly the documented collections', () {
     final rules = File('firestore.rules').readAsStringSync();
     expect(
       RegExp(r'match /(\w+)/\{\w+\} \{')

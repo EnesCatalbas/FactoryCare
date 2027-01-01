@@ -1,3 +1,4 @@
+// P-12.2 – Rapor repository ve sağlayıcılar
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_exception.dart';

@@ -1,3 +1,5 @@
+// P-6.3 – Tanımlar: model ve repository
+
 /// The definition catalogs other records refer to (docs/04-database-design.md).
 enum ReferenceKind {
   factory('factories', 'Fabrika'),

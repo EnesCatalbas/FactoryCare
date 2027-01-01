@@ -1,3 +1,4 @@
+// P-16.3 – Detay ve form bileşenleri
 import 'package:flutter/material.dart';
 
 import '../constants/spacing.dart';

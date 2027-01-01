@@ -1,3 +1,4 @@
+// P-5.2 – Sayım ve sağlayıcı
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';

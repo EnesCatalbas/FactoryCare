@@ -1,3 +1,4 @@
+// P-10.2 – Stok repository
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';

@@ -1,3 +1,4 @@
+// P-16.2 – Kayıt türü, kart ve rozet
 import 'package:flutter/material.dart';
 
 import '../text/turkish.dart';

@@ -1,3 +1,4 @@
+// P-12.1 – Rapor modeli ve sorgu
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/record_type.dart';
@@ -93,7 +94,7 @@ enum ReportSection {
     return null;
   }
 
-  /// Sections a role may report on (docs/06-authentication-authorization.md):
+  /// Sections a role may report on (prompts/Security/Authorization.md):
   /// staff all operations, Technician own work, Operator own faults.
   static List<ReportSection> forRole(String roleId) => switch (roleId) {
     RoleIds.admin || RoleIds.maintenanceManager => values,

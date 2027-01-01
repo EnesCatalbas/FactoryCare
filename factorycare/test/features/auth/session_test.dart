@@ -122,24 +122,27 @@ void main() {
     expect(c.read(sessionProvider), isA<SessionSignedOut>());
   });
 
-  test('registration creates an active Operator and a ready session', () async {
-    final repo = FakeAuthRepository();
-    final c = containerFor(repo);
-    await settle();
-    await c
-        .read(sessionProvider.notifier)
-        .register(
-          displayName: 'Veli',
-          email: 'veli@firma.com',
-          password: 'secret123',
-        );
-    final s = c.read(sessionProvider);
-    expect(s, isA<SessionReady>());
-    final u = (s as SessionReady).user;
-    expect(u.roleId, 'operator');
-    expect(u.status, 'active');
-    expect(repo.profiles.values.single['roleId'], 'operator');
-  });
+  test(
+    'AC-3.2 registration creates an active Operator and a ready session',
+    () async {
+      final repo = FakeAuthRepository();
+      final c = containerFor(repo);
+      await settle();
+      await c
+          .read(sessionProvider.notifier)
+          .register(
+            displayName: 'Veli',
+            email: 'veli@firma.com',
+            password: 'secret123',
+          );
+      final s = c.read(sessionProvider);
+      expect(s, isA<SessionReady>());
+      final u = (s as SessionReady).user;
+      expect(u.roleId, 'operator');
+      expect(u.status, 'active');
+      expect(repo.profiles.values.single['roleId'], 'operator');
+    },
+  );
 
   test('duplicate e-mail registration fails and stays signed out', () async {
     final repo = FakeAuthRepository()
@@ -203,7 +206,7 @@ void main() {
   });
 
   test(
-    'password reset response never reveals whether the account exists',
+    'AC-3.3 password reset response never reveals whether the account exists',
     () async {
       final repo = FakeAuthRepository()
         ..addAccount('ali@firma.com', 'secret123');

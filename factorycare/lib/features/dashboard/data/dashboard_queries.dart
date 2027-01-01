@@ -1,3 +1,4 @@
+// P-5.1 – Göstergeler ve sorgular
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../auth/models/app_user.dart';
 import '../models/dashboard_metric.dart';

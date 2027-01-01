@@ -1,3 +1,4 @@
+// P-7.1 – Arıza modeli ve doğrulama
 import '../models/fault_report.dart';
 
 abstract final class FaultValidators {

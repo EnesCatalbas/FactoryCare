@@ -1,3 +1,4 @@
+// P-3.2 – Auth hataları ve repository
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/errors/app_exception.dart';

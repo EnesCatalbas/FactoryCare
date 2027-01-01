@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  test('only Admin and Manager open the definitions page', () {
+  test('AC-6.6 only Admin and Manager open the definitions page', () {
     for (final role in RoleIds.all) {
       expect(
         AppDestinations.canAccess(role, '/definitions'),
@@ -58,25 +58,26 @@ void main() {
     }
   });
 
-  testWidgets('admin deletes an inactive, unused definition after confirming', (
-    tester,
-  ) async {
-    await open(tester);
-    await tab(tester, 'Kategoriler');
-    await pick(tester, 'Eski', 'Sil');
-    expect(find.textContaining('geri alınamaz'), findsOneWidget);
-    await tester.tap(find.text('Vazgeç'));
-    await tester.pumpAndSettle();
-    expect(refs.deleted, isEmpty);
+  testWidgets(
+    'AC-6.6 admin deletes an inactive, unused definition after confirming',
+    (tester) async {
+      await open(tester);
+      await tab(tester, 'Kategoriler');
+      await pick(tester, 'Eski', 'Sil');
+      expect(find.textContaining('geri alınamaz'), findsOneWidget);
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(refs.deleted, isEmpty);
 
-    await pick(tester, 'Eski', 'Sil');
-    await confirm(tester, 'Sil');
-    expect(refs.deleted, ['c2']);
-    expect(find.text('Eski'), findsNothing);
-    expect(find.text('Kayıt silindi.'), findsOneWidget);
-  });
+      await pick(tester, 'Eski', 'Sil');
+      await confirm(tester, 'Sil');
+      expect(refs.deleted, ['c2']);
+      expect(find.text('Eski'), findsNothing);
+      expect(find.text('Kayıt silindi.'), findsOneWidget);
+    },
+  );
 
-  testWidgets('a used definition is kept and the reason is shown', (
+  testWidgets('AC-6.6 a used definition is kept and the reason is shown', (
     tester,
   ) async {
     refs.usedBy['c2'] = 'makine';
@@ -89,17 +90,18 @@ void main() {
     expect(find.textContaining('Kullanan kayıt türü: makine'), findsOneWidget);
   });
 
-  testWidgets('delete is offered only to an Admin and only when inactive', (
-    tester,
-  ) async {
-    await open(tester);
-    await tab(tester, 'Kategoriler');
-    await menu(tester, 'Pres'); // active
-    expect(find.text('Sil'), findsNothing);
-    expect(find.text('Düzenle'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-6.6 delete is offered only to an Admin and only when inactive',
+    (tester) async {
+      await open(tester);
+      await tab(tester, 'Kategoriler');
+      await menu(tester, 'Pres'); // active
+      expect(find.text('Sil'), findsNothing);
+      expect(find.text('Düzenle'), findsOneWidget);
+    },
+  );
 
-  testWidgets('a manager edits and deactivates but cannot delete', (
+  testWidgets('AC-6.6 a manager edits and deactivates but cannot delete', (
     tester,
   ) async {
     await open(tester, role: 'maintenance_manager');
@@ -115,7 +117,7 @@ void main() {
     expect(find.text('Aktif'), findsNothing);
   });
 
-  testWidgets('editing keeps the parent and shows a duplicate code', (
+  testWidgets('AC-6.6 editing keeps the parent and shows a duplicate code', (
     tester,
   ) async {
     await open(tester);
@@ -134,7 +136,7 @@ void main() {
     expect(find.text('Hat 9'), findsOneWidget);
   });
 
-  testWidgets('a warehouse is added and renamed with its location', (
+  testWidgets('AC-6.6 a warehouse is added and renamed with its location', (
     tester,
   ) async {
     await open(tester);

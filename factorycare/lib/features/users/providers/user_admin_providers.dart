@@ -1,3 +1,4 @@
+// P-11.2 – Kullanıcı yönetimi repository ve sağlayıcılar
 import 'package:cloud_firestore/cloud_firestore.dart' show Source;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

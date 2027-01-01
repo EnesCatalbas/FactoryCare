@@ -376,38 +376,39 @@ void main() {
   });
 
   group('stock movements (staff)', () {
-    testWidgets('stock in adds to the balance and appends one ledger entry', (
-      tester,
-    ) async {
-      useTall(tester);
-      final repo = stock(qty: 10);
-      await pumpApp(
-        tester,
-        signedInAs(RoleIds.maintenanceManager),
-        inventory: repo,
-      );
-      await goTo(tester, '/inventory/movements/new?partId=p1&type=in');
-      expect(find.text('Mevcut stok: 10 adet'), findsOneWidget);
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Miktar (adet) *'),
-        '5',
-      );
-      await tester.pump();
-      expect(find.text('İşlem sonrası stok: 15 adet'), findsOneWidget);
-      await tester.tap(find.text('Hareketi kaydet'));
-      await tester.pumpAndSettle();
-      expect(repo.part('p1').quantityOnHand, 15);
-      expect(repo.movements, hasLength(1));
-      final m = repo.movements.single;
-      expect(m.type, MovementType.stockIn);
-      expect(m.quantity, 5);
-      expect(m.balanceAfter, 15);
-      expect(m.performedById, me);
-      expect(find.text('Stok hareketi kaydedildi.'), findsOneWidget);
-      expect(pathOf(tester), '/inventory/p1');
-    });
+    testWidgets(
+      'AC-10.1 stock in adds to the balance and appends one ledger entry',
+      (tester) async {
+        useTall(tester);
+        final repo = stock(qty: 10);
+        await pumpApp(
+          tester,
+          signedInAs(RoleIds.maintenanceManager),
+          inventory: repo,
+        );
+        await goTo(tester, '/inventory/movements/new?partId=p1&type=in');
+        expect(find.text('Mevcut stok: 10 adet'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Miktar (adet) *'),
+          '5',
+        );
+        await tester.pump();
+        expect(find.text('İşlem sonrası stok: 15 adet'), findsOneWidget);
+        await tester.tap(find.text('Hareketi kaydet'));
+        await tester.pumpAndSettle();
+        expect(repo.part('p1').quantityOnHand, 15);
+        expect(repo.movements, hasLength(1));
+        final m = repo.movements.single;
+        expect(m.type, MovementType.stockIn);
+        expect(m.quantity, 5);
+        expect(m.balanceAfter, 15);
+        expect(m.performedById, me);
+        expect(find.text('Stok hareketi kaydedildi.'), findsOneWidget);
+        expect(pathOf(tester), '/inventory/p1');
+      },
+    );
 
-    testWidgets('stock out reduces the balance; never below zero', (
+    testWidgets('AC-10.2 stock out reduces the balance; never below zero', (
       tester,
     ) async {
       useTall(tester);
@@ -456,7 +457,7 @@ void main() {
     });
 
     testWidgets(
-      'stale balance aborts, shows the current balance, retry works',
+      'AC-10.3 stale balance aborts, shows the current balance, retry works',
       (tester) async {
         useTall(tester);
         final repo = stock(qty: 10);
@@ -480,28 +481,29 @@ void main() {
       },
     );
 
-    testWidgets('an aborted transaction leaves balance and ledger consistent', (
-      tester,
-    ) async {
-      useTall(tester);
-      final repo = stock(qty: 10)
-        ..writeFailure = const AppException(
-          AppErrorKind.network,
-          'Bağlantı kurulamadı.',
-        );
-      await pumpApp(tester, signedInAs(RoleIds.admin), inventory: repo);
-      await goTo(tester, '/inventory/movements/new?partId=p1&type=in');
-      await submitQty(tester, '5');
-      expect(find.text('Bağlantı kurulamadı.'), findsOneWidget);
-      expect(find.text('Stok hareketi kaydedildi.'), findsNothing);
-      expect(repo.part('p1').quantityOnHand, 10);
-      expect(repo.movements, isEmpty);
-      // retry after the failure succeeds exactly once
-      await tester.tap(find.text('Hareketi kaydet'));
-      await tester.pumpAndSettle();
-      expect(repo.part('p1').quantityOnHand, 15);
-      expect(repo.movements, hasLength(1));
-    });
+    testWidgets(
+      'AC-10.3 an aborted transaction leaves balance and ledger consistent',
+      (tester) async {
+        useTall(tester);
+        final repo = stock(qty: 10)
+          ..writeFailure = const AppException(
+            AppErrorKind.network,
+            'Bağlantı kurulamadı.',
+          );
+        await pumpApp(tester, signedInAs(RoleIds.admin), inventory: repo);
+        await goTo(tester, '/inventory/movements/new?partId=p1&type=in');
+        await submitQty(tester, '5');
+        expect(find.text('Bağlantı kurulamadı.'), findsOneWidget);
+        expect(find.text('Stok hareketi kaydedildi.'), findsNothing);
+        expect(repo.part('p1').quantityOnHand, 10);
+        expect(repo.movements, isEmpty);
+        // retry after the failure succeeds exactly once
+        await tester.tap(find.text('Hareketi kaydet'));
+        await tester.pumpAndSettle();
+        expect(repo.part('p1').quantityOnHand, 15);
+        expect(repo.movements, hasLength(1));
+      },
+    );
 
     testWidgets('a permission denial is shown without success', (tester) async {
       useTall(tester);
@@ -597,7 +599,9 @@ void main() {
       expect(repo.part('p1').quantityOnHand, 10);
     });
 
-    testWidgets('work that is not started blocks consumption', (tester) async {
+    testWidgets('AC-10.5 work that is not started blocks consumption', (
+      tester,
+    ) async {
       useTall(tester);
       final wos = FakeWorkOrderRepository(
         orders: [
@@ -656,48 +660,49 @@ void main() {
   });
 
   group('maintenance linkage', () {
-    testWidgets('the maintenance record lists and links the consumed parts', (
-      tester,
-    ) async {
-      useTall(tester);
-      final wos = FakeWorkOrderRepository(
-        orders: [
-          sampleOrder(
-            'w1',
-            status: WorkOrderStatus.completed,
-            technician: me,
-            summary: 'Rulman değişti.',
-          ),
-        ],
-      );
-      final inv = FakeInventoryRepository(
-        parts: [samplePart('p1', qty: 8)],
-        movements: [
-          sampleMovement(
-            'm1',
-            type: MovementType.stockOut,
-            quantity: 2,
-            workOrderId: 'w1',
-            balanceAfter: 8,
-          ),
-        ],
-        workOrders: wos.orders,
-      );
-      final maint = FakeMaintenanceRepository(workOrders: wos.orders);
-      await pumpApp(
-        tester,
-        signedInAs(RoleIds.technician),
-        workOrders: wos,
-        inventory: inv,
-        maintenance: maint,
-      );
-      await goTo(tester, '/maintenance-plans/record/new?workOrderId=w1');
-      expect(find.text('Kullanılan parçalar'), findsOneWidget);
-      expect(find.textContaining('Rulman (R-1): 2'), findsOneWidget);
-      await tester.tap(find.text('Kaydı oluştur'));
-      await tester.pumpAndSettle();
-      expect(maint.records.single.usedPartIds, ['p1']);
-    });
+    testWidgets(
+      'AC-10.6 the maintenance record lists and links the consumed parts',
+      (tester) async {
+        useTall(tester);
+        final wos = FakeWorkOrderRepository(
+          orders: [
+            sampleOrder(
+              'w1',
+              status: WorkOrderStatus.completed,
+              technician: me,
+              summary: 'Rulman değişti.',
+            ),
+          ],
+        );
+        final inv = FakeInventoryRepository(
+          parts: [samplePart('p1', qty: 8)],
+          movements: [
+            sampleMovement(
+              'm1',
+              type: MovementType.stockOut,
+              quantity: 2,
+              workOrderId: 'w1',
+              balanceAfter: 8,
+            ),
+          ],
+          workOrders: wos.orders,
+        );
+        final maint = FakeMaintenanceRepository(workOrders: wos.orders);
+        await pumpApp(
+          tester,
+          signedInAs(RoleIds.technician),
+          workOrders: wos,
+          inventory: inv,
+          maintenance: maint,
+        );
+        await goTo(tester, '/maintenance-plans/record/new?workOrderId=w1');
+        expect(find.text('Kullanılan parçalar'), findsOneWidget);
+        expect(find.textContaining('Rulman (R-1): 2'), findsOneWidget);
+        await tester.tap(find.text('Kaydı oluştur'));
+        await tester.pumpAndSettle();
+        expect(maint.records.single.usedPartIds, ['p1']);
+      },
+    );
   });
 
   group('ledger history', () {

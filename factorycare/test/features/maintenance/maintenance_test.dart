@@ -217,7 +217,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('creates an active plan', (tester) async {
+    testWidgets('AC-9.1 creates an active plan', (tester) async {
       useTall(tester);
       final repo = FakeMaintenanceRepository();
       await pumpApp(
@@ -336,7 +336,7 @@ void main() {
 
   group('plan detail', () {
     testWidgets(
-      'pause, resume and retire (with confirmation); history is kept',
+      'AC-9.1 pause, resume and retire (with confirmation); history is kept',
       (tester) async {
         useTall(tester);
         final repo = FakeMaintenanceRepository(
@@ -422,57 +422,58 @@ void main() {
   });
 
   group('record from a plan', () {
-    testWidgets('creates one record and moves the plan due date forward', (
-      tester,
-    ) async {
-      useTall(tester);
-      final repo = FakeMaintenanceRepository(
-        plans: [
-          samplePlan(
-            'a',
-            intervalDays: 14,
-            nextDueAt: DateTime.now().subtract(const Duration(days: 3)),
-          ),
-        ],
-      );
-      await pumpApp(
-        tester,
-        signedInAs(RoleIds.maintenanceManager),
-        maintenance: repo,
-        machines: machinesRepo(),
-      );
-      await goTo(tester, '/maintenance-plans/a');
-      await tester.tap(find.text('Bakımı kaydet'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Bakım özeti *'),
-        'Yağlama ve filtre değişimi yapıldı.',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Süre (dakika)'),
-        '45',
-      );
-      await tester.tap(find.text('Kaydı oluştur'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'AC-9.2 creates one record and moves the plan due date forward',
+      (tester) async {
+        useTall(tester);
+        final repo = FakeMaintenanceRepository(
+          plans: [
+            samplePlan(
+              'a',
+              intervalDays: 14,
+              nextDueAt: DateTime.now().subtract(const Duration(days: 3)),
+            ),
+          ],
+        );
+        await pumpApp(
+          tester,
+          signedInAs(RoleIds.maintenanceManager),
+          maintenance: repo,
+          machines: machinesRepo(),
+        );
+        await goTo(tester, '/maintenance-plans/a');
+        await tester.tap(find.text('Bakımı kaydet'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Bakım özeti *'),
+          'Yağlama ve filtre değişimi yapıldı.',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Süre (dakika)'),
+          '45',
+        );
+        await tester.tap(find.text('Kaydı oluştur'));
+        await tester.pumpAndSettle();
 
-      expect(repo.records, hasLength(1));
-      final r = repo.records.single;
-      expect(r.planId, 'a');
-      expect(r.durationMinutes, 45);
-      expect(r.performedById, me);
-      final plan = repo.plans.single;
-      expect(plan.lastCompletedAt, isNotNull);
-      expect(
-        plan.nextDueAt.isAfter(DateTime.now().add(const Duration(days: 13))),
-        isTrue,
-      );
-      expect(
-        plan.nextDueAt.isBefore(DateTime.now().add(const Duration(days: 15))),
-        isTrue,
-      );
-      expect(pathOf(tester), '/maintenance-plans/a');
-      expect(find.text('Bakım kaydı oluşturuldu.'), findsOneWidget);
-    });
+        expect(repo.records, hasLength(1));
+        final r = repo.records.single;
+        expect(r.planId, 'a');
+        expect(r.durationMinutes, 45);
+        expect(r.performedById, me);
+        final plan = repo.plans.single;
+        expect(plan.lastCompletedAt, isNotNull);
+        expect(
+          plan.nextDueAt.isAfter(DateTime.now().add(const Duration(days: 13))),
+          isTrue,
+        );
+        expect(
+          plan.nextDueAt.isBefore(DateTime.now().add(const Duration(days: 15))),
+          isTrue,
+        );
+        expect(pathOf(tester), '/maintenance-plans/a');
+        expect(find.text('Bakım kaydı oluşturuldu.'), findsOneWidget);
+      },
+    );
 
     testWidgets('a failed transaction shows an error and changes nothing', (
       tester,
@@ -614,7 +615,7 @@ void main() {
       expect(find.text('Bakım kaydı oluştur'), findsNothing);
     });
 
-    testWidgets('a second record for the same work order is refused', (
+    testWidgets('AC-9.3 a second record for the same work order is refused', (
       tester,
     ) async {
       useTall(tester);
@@ -673,7 +674,7 @@ void main() {
       expect(repo.records, isEmpty);
     });
 
-    testWidgets('an unassigned technician is denied', (tester) async {
+    testWidgets('AC-9.4 an unassigned technician is denied', (tester) async {
       useTall(tester);
       final wos = FakeWorkOrderRepository(
         orders: [completedOrder('w1', technician: 'tech2')],
@@ -772,7 +773,9 @@ void main() {
       expect(find.text('Başkasının kaydı'), findsNothing);
     });
 
-    testWidgets('history has no edit or delete controls', (tester) async {
+    testWidgets('AC-9.5 history has no edit or delete controls', (
+      tester,
+    ) async {
       final repo = FakeMaintenanceRepository(records: [sampleRecord('a')]);
       await pumpApp(tester, signedInAs(RoleIds.admin), maintenance: repo);
       await goTo(tester, '/maintenance-plans/records');

@@ -55,7 +55,7 @@ void main() {
       expect(kind('failed-precondition'), AppErrorKind.unknown);
     });
 
-    test('permission errors are never masked as other kinds', () {
+    test('AC-4.3 permission errors are never masked as other kinds', () {
       final e = mapFirestoreError(
         FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
       );
@@ -89,14 +89,17 @@ void main() {
     List<String> labels(String role) =>
         AppDestinations.forRole(role).map((d) => d.label).toList();
 
-    test('operator sees only dashboard, machines, faults and own reports', () {
-      expect(labels(RoleIds.operator), [
-        'Panel',
-        'Makineler',
-        'Arızalar',
-        'Raporlar',
-      ]);
-    });
+    test(
+      'AC-4.2 operator sees only dashboard, machines, faults and own reports',
+      () {
+        expect(labels(RoleIds.operator), [
+          'Panel',
+          'Makineler',
+          'Arızalar',
+          'Raporlar',
+        ]);
+      },
+    );
 
     test('technician sees operational destinations but no administration', () {
       final l = labels(RoleIds.technician);
@@ -113,13 +116,13 @@ void main() {
       expect(l, isNot(contains('Roller ve İzinler')));
     });
 
-    test('manager cannot manage users or roles', () {
+    test('AC-4.2 manager cannot manage users or roles', () {
       final l = labels(RoleIds.maintenanceManager);
       expect(l, isNot(contains('Kullanıcılar')));
       expect(l, isNot(contains('Roller ve İzinler')));
     });
 
-    test('admin sees everything', () {
+    test('AC-4.2 admin sees everything', () {
       expect(labels(RoleIds.admin).length, AppDestinations.all.length);
     });
 
@@ -326,41 +329,42 @@ void main() {
       },
     );
 
-    testWidgets('runWithFeedback never shows success when the write fails', (
-      tester,
-    ) async {
-      late BuildContext ctx;
-      await tester.pumpWidget(
-        host(
-          Builder(
-            builder: (c) {
-              ctx = c;
-              return const SizedBox();
-            },
+    testWidgets(
+      'AC-4.3 runWithFeedback never shows success when the write fails',
+      (tester) async {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          host(
+            Builder(
+              builder: (c) {
+                ctx = c;
+                return const SizedBox();
+              },
+            ),
           ),
-        ),
-      );
-
-      var ok = true;
-      await tester.runAsync(() async {
-        ok = await runWithFeedback(
-          ctx,
-          () async => throw FirebaseException(
-            plugin: 'cloud_firestore',
-            code: 'permission-denied',
-          ),
-          successMessage: 'Kaydedildi.',
         );
-      });
-      await tester.pump();
-      expect(ok, isFalse);
-      expect(find.text('Kaydedildi.'), findsNothing);
-      expect(find.text('Bu işlem için yetkiniz yok.'), findsOneWidget);
-    });
+
+        var ok = true;
+        await tester.runAsync(() async {
+          ok = await runWithFeedback(
+            ctx,
+            () async => throw FirebaseException(
+              plugin: 'cloud_firestore',
+              code: 'permission-denied',
+            ),
+            successMessage: 'Kaydedildi.',
+          );
+        });
+        await tester.pump();
+        expect(ok, isFalse);
+        expect(find.text('Kaydedildi.'), findsNothing);
+        expect(find.text('Bu işlem için yetkiniz yok.'), findsOneWidget);
+      },
+    );
   });
 
   group('theme', () {
-    test('uses the documented palette', () {
+    test('AC-16.1 uses the documented palette', () {
       final t = buildAppTheme();
       expect(t.useMaterial3, isTrue);
       expect(t.colorScheme.primary, AppColors.primary);

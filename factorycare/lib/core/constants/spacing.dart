@@ -1,3 +1,5 @@
+// P-16.1 – Tema ve ölçüler
+
 /// Corner radii shared by the theme and custom widgets.
 abstract final class Radii {
   static const double badge = 6;
@@ -5,7 +7,7 @@ abstract final class Radii {
   static const double card = 12;
 }
 
-/// 8dp-based spacing scale (docs/05-ui-ux-guidelines.md).
+/// 8dp-based spacing scale (prompts/Screen/Design.md).
 abstract final class Spacing {
   static const double xs = 4;
   static const double sm = 8;

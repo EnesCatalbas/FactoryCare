@@ -1,3 +1,4 @@
+// P-6.8 – Makine formu ve tanım penceresi
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

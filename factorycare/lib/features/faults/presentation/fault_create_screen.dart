@@ -1,3 +1,4 @@
+// P-7.6 – Arıza bildirme
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';

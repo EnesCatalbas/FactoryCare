@@ -1,3 +1,5 @@
+// P-3.1 – Kullanıcı modeli ve doğrulama
+
 /// Form validators (Turkish messages). Client validation is UX only; Firestore
 /// Rules enforce the real constraints.
 abstract final class AuthValidators {

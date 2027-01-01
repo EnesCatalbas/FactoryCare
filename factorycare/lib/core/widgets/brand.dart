@@ -1,3 +1,4 @@
+// P-16.4 – Marka ve uygulama simgesi
 import 'package:flutter/material.dart';
 
 /// The FactoryCare emblem (gear, wrench and check mark) without any text. It

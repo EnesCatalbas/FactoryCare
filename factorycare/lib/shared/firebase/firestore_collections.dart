@@ -1,3 +1,5 @@
+// P-2.1 – Firebase başlatma ve koleksiyon adları
+
 /// The 15 top-level Firestore collections defined in docs/04-database-design.md.
 /// The only subcollection is [faultPhotos]; no other one may be introduced.
 abstract final class FirestoreCollections {
@@ -39,7 +41,7 @@ abstract final class FirestoreCollections {
   ];
 }
 
-/// The four fixed role keys (docs/06-authentication-authorization.md).
+/// The four fixed role keys (prompts/Security/Authorization.md).
 abstract final class RoleIds {
   static const admin = 'admin';
   static const maintenanceManager = 'maintenance_manager';

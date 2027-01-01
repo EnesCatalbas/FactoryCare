@@ -1,3 +1,4 @@
+// P-3.5 – Açılış, giriş, kayıt, parola sıfırlama
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/brand.dart';

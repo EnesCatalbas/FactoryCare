@@ -1,3 +1,4 @@
+// P-18.2 – Seçme ve saklama
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';

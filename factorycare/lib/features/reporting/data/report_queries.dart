@@ -1,3 +1,4 @@
+// P-12.1 – Rapor modeli ve sorgu
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../dashboard/data/dashboard_queries.dart';
 import '../models/report.dart';

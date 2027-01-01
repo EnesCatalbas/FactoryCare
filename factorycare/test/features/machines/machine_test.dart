@@ -90,39 +90,40 @@ void main() {
   });
 
   group('list', () {
-    testWidgets('shows machines with location, status and filters by status', (
-      tester,
-    ) async {
-      final repo = repoWith([
-        sampleMachine('1', name: 'Pres A', code: 'PRS-A'),
-        sampleMachine(
-          '2',
-          name: 'Torna B',
-          code: 'TRN-B',
-          status: MachineStatus.outOfService,
-        ),
-      ]);
-      await pumpApp(tester, signedInAs(RoleIds.operator), machines: repo);
-      await goTo(tester, '/machines');
+    testWidgets(
+      'AC-16.4 shows machines with location, status and filters by status',
+      (tester) async {
+        final repo = repoWith([
+          sampleMachine('1', name: 'Pres A', code: 'PRS-A'),
+          sampleMachine(
+            '2',
+            name: 'Torna B',
+            code: 'TRN-B',
+            status: MachineStatus.outOfService,
+          ),
+        ]);
+        await pumpApp(tester, signedInAs(RoleIds.operator), machines: repo);
+        await goTo(tester, '/machines');
 
-      expect(find.text('Pres A'), findsOneWidget);
-      expect(find.textContaining('Fabrika 1 › Hat 1'), findsWidgets);
-      expect(find.text('Hizmet dışı'), findsOneWidget);
-      // Operators cannot add machines.
-      expect(find.text('Makine ekle'), findsNothing);
+        expect(find.text('Pres A'), findsOneWidget);
+        expect(find.textContaining('Fabrika 1 › Hat 1'), findsWidgets);
+        expect(find.text('Hizmet dışı'), findsOneWidget);
+        // Operators cannot add machines.
+        expect(find.text('Makine ekle'), findsNothing);
 
-      repo.listedFilters.clear();
-      await tester.tap(
-        find.widgetWithText(FilterMenu<MachineStatus?>, 'Durum: Tümü'),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Hizmet dışı').last);
-      await tester.pumpAndSettle();
+        repo.listedFilters.clear();
+        await tester.tap(
+          find.widgetWithText(FilterMenu<MachineStatus?>, 'Durum: Tümü'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Hizmet dışı').last);
+        await tester.pumpAndSettle();
 
-      expect(repo.listedFilters.last.status, MachineStatus.outOfService);
-      expect(find.text('Pres A'), findsNothing);
-      expect(find.text('Torna B'), findsOneWidget);
-    });
+        expect(repo.listedFilters.last.status, MachineStatus.outOfService);
+        expect(find.text('Pres A'), findsNothing);
+        expect(find.text('Torna B'), findsOneWidget);
+      },
+    );
 
     testWidgets('search sends the term after the debounce', (tester) async {
       final repo = repoWith([
@@ -280,7 +281,7 @@ void main() {
       expect(find.text('Devre dışı bırak'), findsNothing);
     });
 
-    testWidgets('manager sees related links for work and plans too', (
+    testWidgets('AC-6.5 manager sees related links for work and plans too', (
       tester,
     ) async {
       useTall(tester);
@@ -318,7 +319,7 @@ void main() {
       expect(find.text('Pres A'), findsOneWidget);
     });
 
-    testWidgets('deactivation needs confirmation and updates status', (
+    testWidgets('AC-6.4 deactivation needs confirmation and updates status', (
       tester,
     ) async {
       final repo = repoWith([sampleMachine('1', name: 'Pres A')]);
@@ -383,7 +384,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('operator cannot open the create screen', (tester) async {
+    testWidgets('AC-6.3 operator cannot open the create screen', (
+      tester,
+    ) async {
       useTall(tester);
       await pumpApp(
         tester,
@@ -411,7 +414,7 @@ void main() {
       expect(repo.machines, isEmpty);
     });
 
-    testWidgets('valid create saves normalized data and opens detail', (
+    testWidgets('AC-6.1 valid create saves normalized data and opens detail', (
       tester,
     ) async {
       useTall(tester);
@@ -436,7 +439,9 @@ void main() {
       expect(find.text('Makine kaydedildi.'), findsOneWidget);
     });
 
-    testWidgets('duplicate code is rejected next to the field', (tester) async {
+    testWidgets('AC-6.2 duplicate code is rejected next to the field', (
+      tester,
+    ) async {
       useTall(tester);
       final repo = repoWith([sampleMachine('1', code: 'PRS-9')]);
       await pumpApp(tester, signedInAs(RoleIds.admin), machines: repo);
@@ -454,26 +459,27 @@ void main() {
       expect(repo.machines, hasLength(1));
     });
 
-    testWidgets('a line removed meanwhile is reported as missing reference', (
-      tester,
-    ) async {
-      useTall(tester);
-      final repo = repoWith([]);
-      await pumpApp(tester, signedInAs(RoleIds.admin), machines: repo);
-      await goTo(tester, '/machines/new');
-      await fill(tester);
-      await pick(tester, 'Üretim hattı *', 'Hat 1');
-      await pick(tester, 'Makine kategorisi *', 'Pres');
-      repo.refs.catalog = sampleCatalogWithoutLines();
-      await tester.ensureVisible(find.text('Kaydet'));
-      await tester.tap(find.text('Kaydet'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Seçilen üretim hattı artık mevcut değil.'),
-        findsOneWidget,
-      );
-      expect(repo.machines, isEmpty);
-    });
+    testWidgets(
+      'AC-6.2 a line removed meanwhile is reported as missing reference',
+      (tester) async {
+        useTall(tester);
+        final repo = repoWith([]);
+        await pumpApp(tester, signedInAs(RoleIds.admin), machines: repo);
+        await goTo(tester, '/machines/new');
+        await fill(tester);
+        await pick(tester, 'Üretim hattı *', 'Hat 1');
+        await pick(tester, 'Makine kategorisi *', 'Pres');
+        repo.refs.catalog = sampleCatalogWithoutLines();
+        await tester.ensureVisible(find.text('Kaydet'));
+        await tester.tap(find.text('Kaydet'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Seçilen üretim hattı artık mevcut değil.'),
+          findsOneWidget,
+        );
+        expect(repo.machines, isEmpty);
+      },
+    );
 
     testWidgets('permission/network failure shows error and no success', (
       tester,
@@ -521,7 +527,7 @@ void main() {
       expect(find.text('Kod: PRS-A'), findsOneWidget);
     });
 
-    testWidgets('form has no file or image field', (tester) async {
+    testWidgets('AC-6.5 form has no file or image field', (tester) async {
       useTall(tester);
       await pumpApp(tester, signedInAs(RoleIds.admin), machines: repoWith([]));
       await goTo(tester, '/machines/new');

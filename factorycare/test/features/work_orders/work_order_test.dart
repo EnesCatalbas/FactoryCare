@@ -229,7 +229,7 @@ void main() {
       ],
     );
 
-    testWidgets('created from a fault: prefilled, linked, unassigned', (
+    testWidgets('AC-8.1 created from a fault: prefilled, linked, unassigned', (
       tester,
     ) async {
       useTall(tester);
@@ -380,7 +380,7 @@ void main() {
   });
 
   group('detail: manager', () {
-    testWidgets('assigns a technician to an open order', (tester) async {
+    testWidgets('AC-8.1 assigns a technician to an open order', (tester) async {
       useTall(tester);
       final repo = FakeWorkOrderRepository(orders: [sampleOrder('a')]);
       await pumpApp(
@@ -402,7 +402,7 @@ void main() {
       expect(find.text('Veli Usta'), findsWidgets);
     });
 
-    testWidgets('cancel needs confirmation and keeps the record', (
+    testWidgets('AC-8.5 cancel needs confirmation and keeps the record', (
       tester,
     ) async {
       useTall(tester);
@@ -564,41 +564,42 @@ void main() {
   });
 
   group('detail: technician', () {
-    testWidgets('assigned technician starts then completes with a summary', (
-      tester,
-    ) async {
-      useTall(tester);
-      final repo = FakeWorkOrderRepository(
-        orders: [
-          sampleOrder('a', status: WorkOrderStatus.assigned, technician: me),
-        ],
-      );
-      await pumpApp(tester, signedInAs(RoleIds.technician), workOrders: repo);
-      await goTo(tester, '/work-orders/a');
-      expect(find.text('Planlama'), findsNothing); // no manager controls
-      expect(find.text('İptal et'), findsNothing);
-      await tester.tap(find.text('İşi başlat'));
-      await tester.pumpAndSettle();
-      expect(repo.orders.single.status, WorkOrderStatus.inProgress);
-      expect(find.text('İş başlatıldı.'), findsOneWidget);
+    testWidgets(
+      'AC-8.2, AC-16.5 assigned technician starts then completes with a summary',
+      (tester) async {
+        useTall(tester);
+        final repo = FakeWorkOrderRepository(
+          orders: [
+            sampleOrder('a', status: WorkOrderStatus.assigned, technician: me),
+          ],
+        );
+        await pumpApp(tester, signedInAs(RoleIds.technician), workOrders: repo);
+        await goTo(tester, '/work-orders/a');
+        expect(find.text('Planlama'), findsNothing); // no manager controls
+        expect(find.text('İptal et'), findsNothing);
+        await tester.tap(find.text('İşi başlat'));
+        await tester.pumpAndSettle();
+        expect(repo.orders.single.status, WorkOrderStatus.inProgress);
+        expect(find.text('İş başlatıldı.'), findsOneWidget);
 
-      await tester.tap(find.text('Tamamla').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Tamamlama özeti gerekli.'), findsOneWidget);
-      expect(repo.orders.single.status, WorkOrderStatus.inProgress);
+        await tester.tap(find.text('Tamamla').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Tamamlama özeti gerekli.'), findsOneWidget);
+        expect(repo.orders.single.status, WorkOrderStatus.inProgress);
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Tamamlama özeti *'),
-        'Conta değiştirildi.',
-      );
-      await tester.tap(find.text('Tamamla').last);
-      await tester.pumpAndSettle();
-      expect(repo.orders.single.status, WorkOrderStatus.completed);
-      expect(repo.orders.single.completionSummary, 'Conta değiştirildi.');
-      expect(find.text('Conta değiştirildi.'), findsOneWidget);
-    });
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Tamamlama özeti *'),
+          'Conta değiştirildi.',
+        );
+        await tester.tap(find.text('Tamamla').last);
+        await tester.pumpAndSettle();
+        expect(repo.orders.single.status, WorkOrderStatus.completed);
+        expect(repo.orders.single.completionSummary, 'Conta değiştirildi.');
+        expect(find.text('Conta değiştirildi.'), findsOneWidget);
+      },
+    );
 
-    testWidgets('a technician who is not the assignee gets no actions', (
+    testWidgets('AC-8.3 a technician who is not the assignee gets no actions', (
       tester,
     ) async {
       final repo = FakeWorkOrderRepository(
@@ -644,40 +645,41 @@ void main() {
   });
 
   group('fault detail integration', () {
-    testWidgets('operator sees a limited summary of the linked work order', (
-      tester,
-    ) async {
-      useTall(tester);
-      final faults = FakeFaultRepository(
-        faults: [sampleFault('f1', reporter: me)],
-      );
-      final repo = FakeWorkOrderRepository(
-        orders: [
-          sampleOrder(
-            'a',
-            faultId: 'f1',
-            status: WorkOrderStatus.completed,
-            technician: 'tech1',
-            summary: 'Conta değişti',
-          ),
-        ],
-      );
-      await pumpApp(
-        tester,
-        signedInAs(RoleIds.operator),
-        faults: faults,
-        workOrders: repo,
-      );
-      await goTo(tester, '/faults/f1');
-      expect(find.text('İş emri durumu'), findsOneWidget);
-      expect(find.textContaining('Özet: Conta değişti'), findsOneWidget);
-      expect(find.text('Veli Usta'), findsNothing);
-      expect(find.text('Ali Usta'), findsNothing);
-      // The operator cannot open the work-order detail from here.
-      await tester.tap(find.text('Yağ kaçağı onarımı'));
-      await tester.pumpAndSettle();
-      expect(pathOf(tester), '/faults/f1');
-    });
+    testWidgets(
+      'AC-8.4 operator sees a limited summary of the linked work order',
+      (tester) async {
+        useTall(tester);
+        final faults = FakeFaultRepository(
+          faults: [sampleFault('f1', reporter: me)],
+        );
+        final repo = FakeWorkOrderRepository(
+          orders: [
+            sampleOrder(
+              'a',
+              faultId: 'f1',
+              status: WorkOrderStatus.completed,
+              technician: 'tech1',
+              summary: 'Conta değişti',
+            ),
+          ],
+        );
+        await pumpApp(
+          tester,
+          signedInAs(RoleIds.operator),
+          faults: faults,
+          workOrders: repo,
+        );
+        await goTo(tester, '/faults/f1');
+        expect(find.text('İş emri durumu'), findsOneWidget);
+        expect(find.textContaining('Özet: Conta değişti'), findsOneWidget);
+        expect(find.text('Veli Usta'), findsNothing);
+        expect(find.text('Ali Usta'), findsNothing);
+        // The operator cannot open the work-order detail from here.
+        await tester.tap(find.text('Yağ kaçağı onarımı'));
+        await tester.pumpAndSettle();
+        expect(pathOf(tester), '/faults/f1');
+      },
+    );
 
     testWidgets('manager can open the linked work order from the fault', (
       tester,

@@ -1,3 +1,4 @@
+// P-10.1 – Stok modelleri ve doğrulama
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 

@@ -1,3 +1,4 @@
+// P-11.1 – Modeller, katalog ve doğrulama
 import '../../../shared/firebase/firestore_collections.dart';
 
 String roleLabel(String roleId) => switch (roleId) {

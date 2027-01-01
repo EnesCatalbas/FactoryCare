@@ -1,3 +1,4 @@
+// P-7.2 – Arıza repository
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';

@@ -1,3 +1,4 @@
+// P-6.1 – Makine modeli ve doğrulama
 import '../models/machine.dart';
 
 /// Client-side validation (UX). Firestore Rules enforce the same constraints

@@ -1,3 +1,4 @@
+// P-7.5 – Arıza listesi
 import 'package:flutter/material.dart';
 
 import '../../../app/app_theme.dart';

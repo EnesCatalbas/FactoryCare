@@ -1,3 +1,4 @@
+// P-18.5 – Fotoğraf alanı ve gösterimi
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';

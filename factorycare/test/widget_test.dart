@@ -30,28 +30,29 @@ FakeAuthRepository repoWithAli() => FakeAuthRepository()
 
 void main() {
   group('startup', () {
-    testWidgets('shows visible error and retries when Firebase init fails', (
-      tester,
-    ) async {
-      var calls = 0;
-      await pumpApp(
-        tester,
-        FakeAuthRepository(),
-        init: () async {
-          calls++;
-          if (calls == 1) throw Exception('no config');
-        },
-      );
-      expect(find.text('Firebase başlatılamadı'), findsOneWidget);
-      expect(find.text('Giriş yap'), findsNothing);
+    testWidgets(
+      'AC-2.1 shows visible error and retries when Firebase init fails',
+      (tester) async {
+        var calls = 0;
+        await pumpApp(
+          tester,
+          FakeAuthRepository(),
+          init: () async {
+            calls++;
+            if (calls == 1) throw Exception('no config');
+          },
+        );
+        expect(find.text('Firebase başlatılamadı'), findsOneWidget);
+        expect(find.text('Giriş yap'), findsNothing);
 
-      await tester.tap(find.text('Tekrar dene'));
-      await tester.pumpAndSettle();
-      expect(calls, 2);
-      expect(find.text('Giriş yap'), findsWidgets);
-    });
+        await tester.tap(find.text('Tekrar dene'));
+        await tester.pumpAndSettle();
+        expect(calls, 2);
+        expect(find.text('Giriş yap'), findsWidgets);
+      },
+    );
 
-    test('exactly 15 collections and 4 roles are defined', () {
+    test('AC-2.4 exactly 15 collections and 4 roles are defined', () {
       expect(FirestoreCollections.all.toSet().length, 15);
       expect(RoleIds.all.length, 4);
     });
@@ -74,7 +75,9 @@ void main() {
       expect(find.text('Hoş geldiniz, Ayşe Yılmaz'), findsOneWidget);
     });
 
-    testWidgets('missing profile never reaches the dashboard', (tester) async {
+    testWidgets('AC-3.4 missing profile never reaches the dashboard', (
+      tester,
+    ) async {
       final repo = FakeAuthRepository(
         signedIn: const AuthUser(
           uid: 'u1',
@@ -91,7 +94,7 @@ void main() {
       expect(repo.profiles['u1']!['roleId'], 'operator');
     });
 
-    testWidgets('disabled profile is blocked and can only sign out', (
+    testWidgets('AC-3.4 disabled profile is blocked and can only sign out', (
       tester,
     ) async {
       final repo =
@@ -146,17 +149,18 @@ void main() {
       expect(find.text('Geçerli bir e-posta adresi girin.'), findsOneWidget);
     });
 
-    testWidgets('wrong password shows generic error and stays on Login', (
-      tester,
-    ) async {
-      await pumpApp(tester, repoWithAli());
-      await enter(tester, 'E-posta', 'ali@firma.com');
-      await enter(tester, 'Parola', 'yanlis-parola');
-      await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
-      await tester.pumpAndSettle();
-      expect(find.text('E-posta veya parola hatalı.'), findsOneWidget);
-      expect(find.textContaining('Hoş geldiniz'), findsNothing);
-    });
+    testWidgets(
+      'AC-3.1 wrong password shows generic error and stays on Login',
+      (tester) async {
+        await pumpApp(tester, repoWithAli());
+        await enter(tester, 'E-posta', 'ali@firma.com');
+        await enter(tester, 'Parola', 'yanlis-parola');
+        await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
+        await tester.pumpAndSettle();
+        expect(find.text('E-posta veya parola hatalı.'), findsOneWidget);
+        expect(find.textContaining('Hoş geldiniz'), findsNothing);
+      },
+    );
 
     testWidgets('button is locked while signing in', (tester) async {
       final repo = repoWithAli()..signInGate = Completer<void>();
@@ -173,7 +177,9 @@ void main() {
       expect(find.text('Hoş geldiniz, Ayşe Yılmaz'), findsOneWidget);
     });
 
-    testWidgets('login → dashboard → profile → logout → Login', (tester) async {
+    testWidgets('AC-3.1 login → dashboard → profile → logout → Login', (
+      tester,
+    ) async {
       await pumpApp(tester, repoWithAli());
       await enter(tester, 'E-posta', 'ali@firma.com');
       await enter(tester, 'Parola', 'secret123');
@@ -193,7 +199,7 @@ void main() {
   });
 
   group('register', () {
-    testWidgets('has no role selection', (tester) async {
+    testWidgets('AC-3.2 has no role selection', (tester) async {
       await pumpApp(tester, FakeAuthRepository());
       await tester.tap(find.text('Hesabınız yok mu? Kayıt olun'));
       await tester.pumpAndSettle();
@@ -339,7 +345,7 @@ void main() {
       },
     );
 
-    testWidgets('saving updates the profile but never role or status', (
+    testWidgets('AC-3.5 saving updates the profile but never role or status', (
       tester,
     ) async {
       final repo = signedIn();

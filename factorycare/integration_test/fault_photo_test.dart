@@ -155,7 +155,9 @@ void main() {
   late Uint8List small;
   late Uint8List detailed;
 
-  testWidgets('1. any photo becomes a small upright JPEG', (tester) async {
+  testWidgets('AC-18.7 1. any photo becomes a small upright JPEG', (
+    tester,
+  ) async {
     small = await _shrink(await _noisyPng(800, 400, 40));
     expect(small.take(2), [0xFF, 0xD8]);
     expect(await _size(small), const Size(800, 400)); // never enlarged
@@ -230,7 +232,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('3. only the assigned technician gains access', (tester) async {
+  testWidgets('AC-18.6 3. only the assigned technician gains access', (
+    tester,
+  ) async {
     // Asks the Rules: the copy the operator left on this device must not answer.
     Future<DocumentSnapshot<Map<String, dynamic>>> onServer() =>
         FirebaseFirestore.instance

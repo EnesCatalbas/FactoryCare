@@ -54,14 +54,14 @@ const as = (uid, email) => env.authenticatedContext(uid, email ? { email } : { e
 const anon = () => env.unauthenticatedContext().firestore();
 
 // ------------------------------------------------------------ deny by default
-test('unauthenticated users cannot read or write anything', async () => {
+test('AC-2.2 unauthenticated users cannot read or write anything', async () => {
   const db = anon();
   await assertFails(getDoc(doc(db, 'machines/m1')));
   await assertFails(getDoc(doc(db, 'users/op1')));
   await assertFails(setDoc(doc(db, 'machines/x'), { a: 1 }));
 });
 
-test('authenticated user without a profile is denied; unknown collections and storage-like paths are denied', async () => {
+test('AC-2.2 authenticated user without a profile is denied; unknown collections and storage-like paths are denied', async () => {
   const db = as('ghost');
   await assertFails(getDoc(doc(db, 'machines/m1')));
   const admin = as('admin1');
@@ -74,13 +74,13 @@ test('inactive users are denied', async () => {
 });
 
 // ------------------------------------------------------------ registration
-test('public registration creates only an active Operator with own UID', async () => {
+test('AC-2.3 public registration creates only an active Operator with own UID', async () => {
   const db = as('new1', 'new1@example.com');
   const base = { displayName: 'New', email: 'new1@example.com', roleId: 'operator', status: 'active', createdAt: ts(), updatedAt: ts() };
   await assertSucceeds(setDoc(doc(db, 'users/new1'), base));
 });
 
-test('registration rejects privileged roles, foreign UID, extra fields, wrong email, non-active', async () => {
+test('AC-2.3 registration rejects privileged roles, foreign UID, extra fields, wrong email, non-active', async () => {
   const db = as('new2', 'new2@example.com');
   const base = { displayName: 'New', email: 'new2@example.com', roleId: 'operator', status: 'active', createdAt: ts(), updatedAt: ts() };
   for (const roleId of ['admin', 'maintenance_manager', 'technician', 'root']) {
@@ -94,7 +94,7 @@ test('registration rejects privileged roles, foreign UID, extra fields, wrong em
 });
 
 // ------------------------------------------------------------ users
-test('users cannot change their own role, status, department or factory', async () => {
+test('AC-3.5 users cannot change their own role, status, department or factory', async () => {
   const db = as('op1');
   await assertSucceeds(updateDoc(doc(db, 'users/op1'), { displayName: 'Renamed', updatedAt: ts() }));
   await assertFails(updateDoc(doc(db, 'users/op1'), { roleId: 'admin', updatedAt: ts() }));
@@ -102,7 +102,7 @@ test('users cannot change their own role, status, department or factory', async 
   await assertFails(updateDoc(doc(db, 'users/op1'), { factoryId: 'f1', updatedAt: ts() }));
 });
 
-test('manager cannot change roles; admin can change others but not own role', async () => {
+test('AC-11.3 manager cannot change roles; admin can change others but not own role', async () => {
   await assertFails(updateDoc(doc(as('mgr1'), 'users/op1'), { roleId: 'technician', updatedAt: ts() }));
   await assertFails(updateDoc(doc(as('mgr1'), 'users/mgr1'), { roleId: 'admin', updatedAt: ts() }));
   await assertSucceeds(updateDoc(doc(as('admin1'), 'users/op1'), { roleId: 'technician', updatedAt: ts() }));
@@ -149,7 +149,7 @@ test('P03 app write shapes: registration, profile update and field clearing', as
 });
 
 // ------------------------------------------------------------ P05 dashboard counts
-test('P05 dashboard count queries: scoped queries pass, unscoped ones are denied', async () => {
+test('AC-5.2 P05 dashboard count queries: scoped queries pass, unscoped ones are denied', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'maintenance_plans/mp1'), { name: 'P', machineId: 'm1', intervalDays: 30, nextDueAt: Timestamp.fromMillis(Date.now() - 1000), status: 'active', createdById: 'mgr1', createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
@@ -198,7 +198,7 @@ test('P05 dashboard count queries: scoped queries pass, unscoped ones are denied
 });
 
 // ------------------------------------------------------------ reference data
-test('machines: all active users read, only Admin/Manager write', async () => {
+test('AC-6.3 machines: all active users read, only Admin/Manager write', async () => {
   await assertSucceeds(getDoc(doc(as('op1'), 'machines/m1')));
   await assertSucceeds(getDoc(doc(as('tech1'), 'machines/m1')));
   const m = { name: 'New', code: 'M2', productionLineId: 'l1', categoryId: 'c1', status: 'operational', createdAt: ts(), updatedAt: ts() };
@@ -209,7 +209,7 @@ test('machines: all active users read, only Admin/Manager write', async () => {
   await assertFails(deleteDoc(doc(as('admin1'), 'machines/m1')));
 });
 
-test('machines: status enum, optional fields and deactivation (P06)', async () => {
+test('AC-6.4 machines: status enum, optional fields and deactivation (P06)', async () => {
   const mgr = as('mgr1');
   const m = { name: 'Press', code: 'PRS-1', productionLineId: 'l1', categoryId: 'c1', status: 'operational', createdAt: ts(), updatedAt: ts() };
   await assertFails(setDoc(doc(mgr, 'machines/s1'), { ...m, status: 'running' }));       // not in enum
@@ -243,7 +243,7 @@ const definitions = ['factories/f1', 'departments/d1', 'production_lines/l1', 'm
 const seedDefinition = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data, { merge: true }));
 const definition = (over = {}) => ({ name: 'X', code: 'X1', isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now(), ...over });
 
-test('definitions: only an Admin deletes one, and only after deactivation (FR-MACHINE-002)', async () => {
+test('AC-6.7 definitions: only an Admin deletes one, and only after deactivation (FR-MACHINE-002)', async () => {
   await seedDefinition('departments/d1', definition());
   for (const path of definitions) {
     await assertFails(deleteDoc(doc(as('admin1'), path)));                                         // still active
@@ -254,7 +254,7 @@ test('definitions: only an Admin deletes one, and only after deactivation (FR-MA
   for (const path of definitions) await assertSucceeds(deleteDoc(doc(as('admin1'), path)));
 });
 
-test('definitions: staff edit them; technicians and operators cannot (FR-MACHINE-002)', async () => {
+test('AC-6.7 definitions: staff edit them; technicians and operators cannot (FR-MACHINE-002)', async () => {
   await seedDefinition('departments/d1', definition());
   for (const path of definitions) {
     await assertSucceeds(updateDoc(doc(as('mgr1'), path), { name: 'Yeni ad', code: 'YENI', updatedAt: ts() }));
@@ -264,7 +264,7 @@ test('definitions: staff edit them; technicians and operators cannot (FR-MACHINE
   }
 });
 
-test('definitions: an inactive one keeps its users but gains no new ones (FR-MACHINE-002)', async () => {
+test('AC-6.7 definitions: an inactive one keeps its users but gains no new ones (FR-MACHINE-002)', async () => {
   const mgr = as('mgr1');
   await seedDefinition('departments/d1', definition());
   await seedDefinition('machine_categories/c2', definition());
@@ -287,7 +287,7 @@ const fault = (over = {}) => ({
   priority: 'high', status: 'open', reportedAt: ts(), createdAt: ts(), updatedAt: ts(), ...over,
 });
 
-test('operator creates own open fault only', async () => {
+test('AC-7.1 operator creates own open fault only', async () => {
   const db = as('op1');
   await assertSucceeds(addDoc(collection(db, 'fault_reports'), fault()));
   await assertFails(addDoc(collection(db, 'fault_reports'), fault({ reporterId: 'op2' })));
@@ -298,7 +298,7 @@ test('operator creates own open fault only', async () => {
   await assertFails(addDoc(collection(as('tech1'), 'fault_reports'), fault({ reporterId: 'tech1' })));
 });
 
-test('operator reads only own faults and must filter queries by reporterId', async () => {
+test('AC-7.2 operator reads only own faults and must filter queries by reporterId', async () => {
   await assertSucceeds(getDoc(doc(as('op1'), 'fault_reports/fr1')));
   await assertFails(getDoc(doc(as('op2'), 'fault_reports/fr1')));
   await assertFails(getDocs(collection(as('op1'), 'fault_reports')));
@@ -307,7 +307,7 @@ test('operator reads only own faults and must filter queries by reporterId', asy
   await assertFails(getDoc(doc(as('tech1'), 'fault_reports/fr1')));
 });
 
-test('fault triage: transitions, summary requirement, inactive machine (P07)', async () => {
+test('AC-7.3 fault triage: transitions, summary requirement, inactive machine (P07)', async () => {
   const mgr = as('mgr1');
   const ref = (id) => doc(mgr, `fault_reports/${id}`);
   await assertSucceeds(updateDoc(ref('fr1'), { priority: 'critical', updatedAt: ts() }));            // same-status edit
@@ -412,7 +412,7 @@ test('work order: disabled assignee does not block cancelling; started work cann
   await assertSucceeds(updateDoc(doc(mgr, 'work_orders/woY'), { dueAt: Timestamp.now(), updatedAt: ts() }));
 });
 
-test('work order queries: technician own, operator linked, staff all (P08)', async () => {
+test('AC-8.3 work order queries: technician own, operator linked, staff all (P08)', async () => {
   const q = (db, ...c) => getDocs(query(collection(db, 'work_orders'), ...c));
   await assertSucceeds(q(as('tech1'), where('assignedTechnicianId', '==', 'tech1')));
   await assertFails(q(as('tech1'), where('assignedTechnicianId', '==', 'tech2')));
@@ -425,7 +425,7 @@ test('work order queries: technician own, operator linked, staff all (P08)', asy
   await assertFails(getDocs(query(collection(as('tech1'), 'users'), where('roleId', '==', 'technician'))));
 });
 
-test('assigned technician can only progress allowed fields', async () => {
+test('AC-8.2 assigned technician can only progress allowed fields', async () => {
   const ref = (db) => doc(db, 'work_orders/wo1');
   await assertFails(updateDoc(ref(as('tech2')), { status: 'in_progress', startedAt: ts(), updatedAt: ts() }));
   await assertFails(updateDoc(ref(as('tech1')), { priority: 'critical', updatedAt: ts() }));
@@ -458,7 +458,7 @@ const stockOp = async (db, { type, quantity, balanceAfter, uid, part = 'p1', ove
   return batch.commit();
 };
 
-test('stock: in/out/adjustment move the balance only together with a ledger entry', async () => {
+test('AC-10.1 stock: in/out/adjustment move the balance only together with a ledger entry', async () => {
   // direct balance edit and lone ledger entry are both denied
   await assertFails(updateDoc(doc(as('mgr1'), 'spare_parts/p1'), { quantityOnHand: 50, updatedAt: ts() }));
   await assertFails(addDoc(collection(as('mgr1'), 'stock_movements'), movement({ performedById: 'mgr1', type: 'in', workOrderId: undefined, balanceAfter: 6 })));
@@ -473,7 +473,7 @@ test('stock: in/out/adjustment move the balance only together with a ledger entr
   await assertFails(stockOp(as('op1'), { type: 'in', quantity: 1, balanceAfter: 6, uid: 'op1', over: { workOrderId: undefined } }));
 });
 
-test('stock ledger is append-only and role scoped', async () => {
+test('AC-10.4 stock ledger is append-only and role scoped', async () => {
   await startWo();
   await assertSucceeds(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 4, uid: 'tech1' }));
   await assertFails(stockOp(as('tech2'), { type: 'out', quantity: 1, balanceAfter: 3, uid: 'tech2' })); // not assigned
@@ -494,7 +494,7 @@ test('stock ledger is append-only and role scoped', async () => {
   await assertFails(getDoc(doc(as('tech1'), mref.path))); // someone else's movement
 });
 
-test('technician consumption needs assigned work that is in progress', async () => {
+test('AC-10.5 technician consumption needs assigned work that is in progress', async () => {
   // wo1 is only "assigned" (not started)
   await assertFails(stockOp(as('tech1'), { type: 'out', quantity: 1, balanceAfter: 4, uid: 'tech1' }));
   await startWo();
@@ -521,7 +521,7 @@ const completeWo = (id = 'wo1') => env.withSecurityRulesDisabled(async (c) => {
   await updateDoc(doc(c.firestore(), `work_orders/${id}`), { status: 'completed', startedAt: Timestamp.now(), completedAt: Timestamp.now(), completionSummary: 'x' });
 });
 
-test('technician can check for a missing record of assigned work only (P13)', async () => {
+test('AC-13.4 technician can check for a missing record of assigned work only (P13)', async () => {
   // recordForWorkOrder(), createRecord() and recordMovement() read it first.
   const get = (uid, id) => getDoc(doc(as(uid), `maintenance_records/${id}`));
   assert.equal((await assertSucceeds(get('tech1', 'wo_wo1'))).exists(), false);
@@ -537,7 +537,7 @@ test('technician can check for a missing record of assigned work only (P13)', as
   await assertFails(get('tech2', 'wo_wo1'));
 });
 
-test('maintenance records: technician only for assigned completed work; one per work order; no deletes', async () => {
+test('AC-9.3 maintenance records: technician only for assigned completed work; one per work order; no deletes', async () => {
   const rec = (over = {}) => clean({ machineId: 'm1', performedById: 'tech1', workOrderId: 'wo1', performedAt: Timestamp.now(), summary: 'Done', createdAt: ts(), updatedAt: ts(), ...over });
   const at = (db, id, data) => setDoc(doc(db, `maintenance_records/${id}`), data);
   await assertFails(at(as('tech1'), 'wo_wo1', rec()));                           // work order not completed yet
@@ -602,7 +602,7 @@ test('maintenance record against a paused plan is denied; completing updates the
 // ------------------------------------------------------------ P11 admin
 const roleDoc = (over = {}) => clean({ name: 'Rol', description: 'Açıklama', isSystem: true, createdAt: ts(), updatedAt: ts(), ...over });
 
-test('roles: exactly four fixed roles, Admin-only writes, no deletes (P11)', async () => {
+test('AC-11.4 roles: exactly four fixed roles, Admin-only writes, no deletes (P11)', async () => {
   for (const id of ['admin', 'maintenance_manager', 'technician', 'operator']) {
     await assertSucceeds(setDoc(doc(as('admin1'), `roles/${id}`), roleDoc({ name: id })));
   }
@@ -629,7 +629,7 @@ test('permissions: Admin maintains definitions, never deleted (P11)', async () =
   await assertSucceeds(getDoc(doc(as('admin1'), 'permissions/machines.read')));
 });
 
-test('user administration: Admin assigns roles and deactivates; others and self are denied (P11)', async () => {
+test('AC-11.2 user administration: Admin assigns roles and deactivates; others and self are denied (P11)', async () => {
   const ref = (db, id) => doc(db, `users/${id}`);
   await assertSucceeds(updateDoc(ref(as('admin1'), 'op1'), { roleId: 'technician', updatedAt: ts() }));
   await assertSucceeds(updateDoc(ref(as('admin1'), 'op1'), { roleId: 'maintenance_manager', departmentId: deleteField(), updatedAt: ts() }));
@@ -652,7 +652,7 @@ test('user administration: Admin assigns roles and deactivates; others and self 
   await assertFails(getDocs(collection(as('mgr1'), 'users')));
 });
 
-test('manager assignment chooser sees only active technicians (P11)', async () => {
+test('AC-11.5 manager assignment chooser sees only active technicians (P11)', async () => {
   const db = as('mgr1');
   const q = query(collection(db, 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'));
   const snap = await assertSucceeds(getDocs(q));
@@ -663,7 +663,7 @@ test('manager assignment chooser sees only active technicians (P11)', async () =
   await assertFails(getDocs(query(collection(as('tech1'), 'users'), where('roleId', '==', 'technician'), where('status', '==', 'active'))));
 });
 
-test('report queries: scoped count and list per role, unscoped denied (P12)', async () => {
+test('AC-12.2 report queries: scoped count and list per role, unscoped denied (P12)', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const now = Timestamp.now();
@@ -716,7 +716,7 @@ const photo = (size = 1000, extra = {}) => ({ data: Bytes.fromUint8Array(new Uin
 const photoRef = (uid, slot, fault = 'fr1') => doc(as(uid), `fault_reports/${fault}/photos/${slot}`);
 const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), path), data));
 
-test('fault photos: the reporter adds up to photoCount small photos while the fault is open', async () => {
+test('AC-18.5 fault photos: the reporter adds up to photoCount small photos while the fault is open', async () => {
   // No photoCount on the fault: nothing may be added.
   await assertFails(setDoc(photoRef('op1', '1'), photo()));
   await seed('fault_reports/fr1', { photoCount: 2 });
@@ -737,7 +737,7 @@ test('fault photos: the reporter adds up to photoCount small photos while the fa
   await assertFails(setDoc(photoRef('op1', '2'), photo()));
 });
 
-test('fault photos: read by the reporter, staff and the technician of the linked order only', async () => {
+test('AC-18.6 fault photos: read by the reporter, staff and the technician of the linked order only', async () => {
   await seed('fault_reports/fr1', { photoCount: 1 });
   await assertSucceeds(setDoc(photoRef('op1', '1'), photo()));
   for (const uid of ['op1', 'mgr1', 'admin1']) {
@@ -754,7 +754,7 @@ test('fault photos: read by the reporter, staff and the technician of the linked
   await assertFails(getDoc(photoRef('tech1', '1')));
 });
 
-test('fault photo fields: count is fixed at creation, the order link is staff-only and must match', async () => {
+test('AC-18.6 fault photo fields: count is fixed at creation, the order link is staff-only and must match', async () => {
   const fault = (extra) => ({ machineId: 'm1', reporterId: 'op1', title: 'T', description: 'D', priority: 'normal', status: 'open', reportedAt: ts(), createdAt: ts(), updatedAt: ts(), ...extra });
   const faults = collection(as('op1'), 'fault_reports');
   await assertSucceeds(addDoc(faults, fault({ photoCount: 3 })));

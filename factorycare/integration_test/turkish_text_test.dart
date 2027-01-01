@@ -125,7 +125,9 @@ void main() {
     await tester.tap(button);
   }
 
-  testWidgets('letters in every text style of the theme', (tester) async {
+  testWidgets('AC-14.1 letters in every text style of the theme', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: appLocale,
@@ -191,7 +193,7 @@ void main() {
     );
   });
 
-  testWidgets('typed text reaches Firestore and the screens unchanged', (
+  testWidgets('AC-14.2 typed text reaches Firestore and the screens unchanged', (
     tester,
   ) async {
     await startApp(tester);
@@ -275,7 +277,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('machine search follows Turkish upper and lower case', (
+  testWidgets('AC-14.3 machine search follows Turkish upper and lower case', (
     tester,
   ) async {
     final machines = FirestoreMachineRepository();
@@ -289,7 +291,7 @@ void main() {
     }
   });
 
-  testWidgets('date picker is Turkish', (tester) async {
+  testWidgets('AC-14.4 date picker is Turkish', (tester) async {
     await _setRole(uid, 'maintenance_manager');
     await startApp(tester);
     await waitFor(tester, find.textContaining(_name));

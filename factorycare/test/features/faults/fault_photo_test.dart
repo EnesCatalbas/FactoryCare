@@ -71,7 +71,7 @@ void main() {
 
   Finder photo(int n) => find.bySemanticsLabel('$n. arıza fotoğrafı');
 
-  testWidgets('photos are sent after the fault and shown on its page', (
+  testWidgets('AC-18.1 photos are sent after the fault and shown on its page', (
     tester,
   ) async {
     await open(tester, '/faults/new?machineId=1');
@@ -97,31 +97,32 @@ void main() {
     expect(photos.reads, isEmpty); // shown from memory, not downloaded again
   });
 
-  testWidgets('a slow or failed photo never blocks or loses the fault', (
-    tester,
-  ) async {
-    await open(tester, '/faults/new?machineId=1');
-    await fill(tester);
-    await tapOn(tester, 'Fotoğraf çek');
-    photos.uploadGate = Completer();
-    photos.uploadFailure = _offline;
-    await tester.tap(find.text('Gönder'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.text('Arıza bildirimi oluşturuldu.'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel(RegExp('Fotoğraf gönderiliyor')),
-      findsOneWidget,
-    );
-    photos.uploadGate!.complete();
-    await tester.pumpAndSettle();
-    await tapOn(tester, 'Gönderilemedi. Tekrar dene');
-    expect(photos.photos.keys, ['nf1/1']);
-    expect(photo(1), findsOneWidget);
-  });
+  testWidgets(
+    'AC-18.1 a slow or failed photo never blocks or loses the fault',
+    (tester) async {
+      await open(tester, '/faults/new?machineId=1');
+      await fill(tester);
+      await tapOn(tester, 'Fotoğraf çek');
+      photos.uploadGate = Completer();
+      photos.uploadFailure = _offline;
+      await tester.tap(find.text('Gönder'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Arıza bildirimi oluşturuldu.'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Fotoğraf gönderiliyor')),
+        findsOneWidget,
+      );
+      photos.uploadGate!.complete();
+      await tester.pumpAndSettle();
+      await tapOn(tester, 'Gönderilemedi. Tekrar dene');
+      expect(photos.photos.keys, ['nf1/1']);
+      expect(photo(1), findsOneWidget);
+    },
+  );
 
-  testWidgets('a failed picker is explained; photos stay optional', (
+  testWidgets('AC-18.2 a failed picker is explained; photos stay optional', (
     tester,
   ) async {
     picker.failure = const AppException(
@@ -139,15 +140,18 @@ void main() {
     expect(photos.reads, isEmpty);
   });
 
-  testWidgets('a photo taken before Android closed the app comes back', (
+  testWidgets(
+    'AC-18.3 a photo taken before Android closed the app comes back',
+    (tester) async {
+      picker.lost = 1;
+      await open(tester, '/faults/new?machineId=1');
+      expect(photo(1), findsOneWidget);
+    },
+  );
+
+  testWidgets('AC-18.4 lists show the count without reading photos', (
     tester,
   ) async {
-    picker.lost = 1;
-    await open(tester, '/faults/new?machineId=1');
-    expect(photo(1), findsOneWidget);
-  });
-
-  testWidgets('lists show the count without reading photos', (tester) async {
     faults.faults.addAll([
       sampleFault('a', photoCount: 2),
       sampleFault('b', title: 'Fotoğrafsız'),
@@ -158,7 +162,7 @@ void main() {
     expect(photos.reads, isEmpty);
   });
 
-  testWidgets('detail opens a photo large and retries a failed one', (
+  testWidgets('AC-18.8 detail opens a photo large and retries a failed one', (
     tester,
   ) async {
     faults.faults.add(sampleFault('a', photoCount: 1));
@@ -174,47 +178,50 @@ void main() {
     expect(find.byType(InteractiveViewer), findsNothing);
   });
 
-  testWidgets('only the reporter may resend, and only while it is open', (
-    tester,
-  ) async {
-    faults.faults.addAll([
-      sampleFault('mine', photoCount: 1),
-      sampleFault('later', photoCount: 1, status: FaultStatus.triaged),
-    ]);
-    await open(tester, '/faults/later');
-    expect(find.text('Henüz gelmedi'), findsOneWidget);
-    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/faults/mine');
-    await tester.pumpAndSettle();
-    await tapOn(tester, 'Gelmedi. Yeniden seç');
-    expect(photos.uploads, ['mine/1']);
-    expect(photo(1), findsOneWidget);
-  });
+  testWidgets(
+    'AC-18.5 only the reporter may resend, and only while it is open',
+    (tester) async {
+      faults.faults.addAll([
+        sampleFault('mine', photoCount: 1),
+        sampleFault('later', photoCount: 1, status: FaultStatus.triaged),
+      ]);
+      await open(tester, '/faults/later');
+      expect(find.text('Henüz gelmedi'), findsOneWidget);
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .go('/faults/mine');
+      await tester.pumpAndSettle();
+      await tapOn(tester, 'Gelmedi. Yeniden seç');
+      expect(photos.uploads, ['mine/1']);
+      expect(photo(1), findsOneWidget);
+    },
+  );
 
-  testWidgets('the assigned technician sees the fault photos on the order', (
-    tester,
-  ) async {
-    photos.photos['f1/1'] = samplePhoto;
-    await open(
-      tester,
-      '/work-orders/a',
-      role: RoleIds.technician,
-      orders: FakeWorkOrderRepository(
-        orders: [
-          sampleOrder(
-            'a',
-            technician: 'u1',
-            faultId: 'f1',
-            status: WorkOrderStatus.assigned,
-            faultPhotoCount: 1,
-          ),
-        ],
-      ),
-    );
-    expect(photo(1), findsOneWidget);
-    expect(photos.reads, ['f1/1']);
-  });
+  testWidgets(
+    'AC-18.6 the assigned technician sees the fault photos on the order',
+    (tester) async {
+      photos.photos['f1/1'] = samplePhoto;
+      await open(
+        tester,
+        '/work-orders/a',
+        role: RoleIds.technician,
+        orders: FakeWorkOrderRepository(
+          orders: [
+            sampleOrder(
+              'a',
+              technician: 'u1',
+              faultId: 'f1',
+              status: WorkOrderStatus.assigned,
+              faultPhotoCount: 1,
+            ),
+          ],
+        ),
+      );
+      expect(photo(1), findsOneWidget);
+      expect(photos.reads, ['f1/1']);
+    },
+  );
 
-  testWidgets('form and detail fit a small phone with large text', (
+  testWidgets('AC-18.8 form and detail fit a small phone with large text', (
     tester,
   ) async {
     faults.faults.add(sampleFault('a', photoCount: 3));

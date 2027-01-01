@@ -238,7 +238,7 @@ void main() {
   });
 
   group('screen', () {
-    testWidgets('manager: counts by status come from the period', (
+    testWidgets('AC-12.1 manager: counts by status come from the period', (
       tester,
     ) async {
       tall(tester);
@@ -255,7 +255,7 @@ void main() {
       expect(find.text('Eski arıza'), findsOneWidget);
     });
 
-    testWidgets('status filter narrows the list without recounting', (
+    testWidgets('AC-12.1 status filter narrows the list without recounting', (
       tester,
     ) async {
       tall(tester);
@@ -273,7 +273,9 @@ void main() {
       expect(find.text('Benim açık arızam'), findsOneWidget);
     });
 
-    testWidgets('each section reads its own collection', (tester) async {
+    testWidgets('AC-12.4 each section reads its own collection', (
+      tester,
+    ) async {
       tall(tester);
       final repo = sample();
       await open(tester, RoleIds.admin, repo);
@@ -312,7 +314,9 @@ void main() {
       );
     });
 
-    testWidgets('technician sees and queries only own work', (tester) async {
+    testWidgets('AC-12.2 technician sees and queries only own work', (
+      tester,
+    ) async {
       tall(tester);
       final repo = sample();
       await open(tester, RoleIds.technician, repo, '?section=faults');
@@ -329,7 +333,9 @@ void main() {
       }
     });
 
-    testWidgets('operator sees and queries only own faults', (tester) async {
+    testWidgets('AC-12.2 operator sees and queries only own faults', (
+      tester,
+    ) async {
       tall(tester);
       final repo = sample();
       await open(tester, RoleIds.operator, repo, '?section=work-orders');
@@ -375,7 +381,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('empty range is an empty state, not an error', (tester) async {
+    testWidgets('AC-12.1 empty range is an empty state, not an error', (
+      tester,
+    ) async {
       tall(tester);
       await open(tester, RoleIds.admin, FakeReportRepository());
       expect(find.text('Seçilen aralıkta kayıt bulunamadı.'), findsOneWidget);
@@ -383,7 +391,7 @@ void main() {
       expect(find.text('Bir sorun oluştu'), findsNothing);
     });
 
-    testWidgets('failures show errors, never zero; retry recovers', (
+    testWidgets('AC-12.3 failures show errors, never zero; retry recovers', (
       tester,
     ) async {
       tall(tester);
@@ -432,7 +440,7 @@ void main() {
       expect(find.text('Daha fazla yükle'), findsNothing);
     });
 
-    testWidgets('records open their detail; Back keeps the filters', (
+    testWidgets('AC-12.4 records open their detail; Back keeps the filters', (
       tester,
     ) async {
       tall(tester);
@@ -455,7 +463,7 @@ void main() {
       expect(routerOf(tester).state.uri.path, '/machines/m1');
     });
 
-    testWidgets('fits a small phone with large text for every role', (
+    testWidgets('AC-16.6 fits a small phone with large text for every role', (
       tester,
     ) async {
       for (final role in RoleIds.all) {

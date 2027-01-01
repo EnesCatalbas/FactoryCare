@@ -1,9 +1,10 @@
+// P-4.1 – Hedefler ve rol erişimi
 import 'package:flutter/material.dart';
 
 import '../../shared/firebase/firestore_collections.dart';
 
 /// A top-level navigation destination and the roles that see it
-/// (docs/07-navigation-and-screen-flow.md). Visibility is a UX convenience:
+/// (prompts/Screen/Navigation.md). Visibility is a UX convenience:
 /// Firestore Rules remain the only real authorization.
 class AppDestination {
   const AppDestination({

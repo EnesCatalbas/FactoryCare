@@ -1,3 +1,4 @@
+// P-17.1 – Cihazdaki kopyayla hızlı açılış
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

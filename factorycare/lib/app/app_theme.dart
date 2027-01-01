@@ -1,8 +1,9 @@
+// P-16.1 – Tema ve ölçüler
 import 'package:flutter/material.dart';
 
 import '../core/constants/spacing.dart';
 
-/// Palette from docs/05-ui-ux-guidelines.md. Status colors are dark enough to
+/// Palette from prompts/Screen/Design.md. Status colors are dark enough to
 /// be used as small text on white and on their own light tint.
 abstract final class AppColors {
   static const navy = Color(0xFF17324D);

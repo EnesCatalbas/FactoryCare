@@ -1,7 +1,8 @@
+// P-6.1 – Makine modeli ve doğrulama
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-/// Allowed `machines.status` values (documented in docs/modules/machine-management.md
+/// Allowed `machines.status` values (documented in prompts/Modules/Machine/base.txt
 /// and enforced by firestore.rules). A machine is never deleted; deactivating
 /// sets [inactive].
 enum MachineStatus {

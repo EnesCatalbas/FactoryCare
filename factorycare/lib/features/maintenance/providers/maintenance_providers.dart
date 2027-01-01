@@ -1,3 +1,4 @@
+// P-9.3 – Sağlayıcılar ve sayfalı liste kalıbı
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show Source;

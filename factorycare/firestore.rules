@@ -1,8 +1,9 @@
+// P-2.2 – Rules iskeleti ve yardımcılar (modül bölümleri: P-3.4 … P-18.4)
 rules_version = '2';
 
 // FactoryCare Firestore Security Rules (Spark-compatible, Auth + Firestore only).
-// Source of truth: docs/04-database-design.md, docs/06-authentication-authorization.md,
-// docs/08-business-rules.md. Default is deny; every collection below is one of the
+// Source of truth: docs/04-database-design.md, prompts/Security/Authorization.md,
+// prompts/Rules/StatusRules.md. Default is deny; every collection below is one of the
 // 15 documented top-level collections, plus the fault photo subcollection.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -299,7 +300,7 @@ service cloud.firestore {
     }
 
     // --------------------------------------------------------------- machines
-    // Machine status values (docs/modules/machine-management.md). A machine is
+    // Machine status values (prompts/Modules/Machine/base.txt). A machine is
     // never deleted; deactivation sets status to 'inactive'.
     function machineStatusOk(v) {
       return v in ['operational', 'under_maintenance', 'out_of_service', 'inactive'];
@@ -362,7 +363,7 @@ service cloud.firestore {
         && (d.status != 'closed' || d.get('closedAt', null) is timestamp);
     }
 
-    // Fault status flow (docs/08-business-rules.md): open > triaged >
+    // Fault status flow (prompts/Rules/StatusRules.md): open > triaged >
     // in_progress > resolved > closed; open/triaged > cancelled. Same-status
     // updates (priority edits) are allowed while the fault is not terminal.
     function faultTransitionOk(from, to) {

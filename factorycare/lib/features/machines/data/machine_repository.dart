@@ -1,3 +1,4 @@
+// P-6.2 – Makine repository
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_exception.dart';

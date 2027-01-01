@@ -1,3 +1,4 @@
+// P-18.1 – Android'de küçültme
 package com.enescatalbas.factorycare
 
 import android.graphics.Bitmap

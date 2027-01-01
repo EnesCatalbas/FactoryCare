@@ -52,20 +52,23 @@ FakeUserAdminRepository repoWith({List<RoleDefinition>? roles}) =>
 
 void main() {
   group('catalogue, validation and routes', () {
-    test('exactly four fixed roles, all system roles with permissions', () {
-      final ids = DefinitionCatalog.roles.map((r) => r.id).toList();
-      expect(ids, RoleIds.all);
-      expect(ids.toSet(), hasLength(4));
-      expect(DefinitionCatalog.roles.every((r) => r.isSystem), isTrue);
-      final permIds = DefinitionCatalog.permissions.map((p) => p.id).toSet();
-      expect(permIds, hasLength(DefinitionCatalog.permissions.length));
-      for (final r in DefinitionCatalog.roles) {
-        expect(permIds.containsAll(r.permissionIds), isTrue, reason: r.id);
-      }
-      // operators get no management permissions
-      final op = DefinitionCatalog.roles.last.permissionIds;
-      expect(op.any((p) => p.endsWith('.manage')), isFalse);
-    });
+    test(
+      'AC-11.4 exactly four fixed roles, all system roles with permissions',
+      () {
+        final ids = DefinitionCatalog.roles.map((r) => r.id).toList();
+        expect(ids, RoleIds.all);
+        expect(ids.toSet(), hasLength(4));
+        expect(DefinitionCatalog.roles.every((r) => r.isSystem), isTrue);
+        final permIds = DefinitionCatalog.permissions.map((p) => p.id).toSet();
+        expect(permIds, hasLength(DefinitionCatalog.permissions.length));
+        for (final r in DefinitionCatalog.roles) {
+          expect(permIds.containsAll(r.permissionIds), isTrue, reason: r.id);
+        }
+        // operators get no management permissions
+        final op = DefinitionCatalog.roles.last.permissionIds;
+        expect(op.any((p) => p.endsWith('.manage')), isFalse);
+      },
+    );
 
     test('validators', () {
       expect(UserValidators.displayName(' '), isNotNull);
@@ -173,7 +176,9 @@ void main() {
       expect(find.text('Filtreye uygun kullanıcı bulunamadı.'), findsOneWidget);
     });
 
-    testWidgets('a manager is denied and never queries users', (tester) async {
+    testWidgets('AC-11.2 a manager is denied and never queries users', (
+      tester,
+    ) async {
       final repo = repoWith();
       await pumpApp(
         tester,
@@ -207,7 +212,9 @@ void main() {
       expect(find.text('Kullanıcı bulunamadı.'), findsOneWidget);
     });
 
-    testWidgets('admin assigns a role after confirmation', (tester) async {
+    testWidgets('AC-11.1 admin assigns a role after confirmation', (
+      tester,
+    ) async {
       useTall(tester);
       final repo = repoWith();
       await pumpApp(tester, signedInAs(RoleIds.admin), userAdmin: repo);
@@ -240,7 +247,7 @@ void main() {
       expect(pathOf(tester), '/users/o1');
     });
 
-    testWidgets('admin deactivates a user; history is untouched', (
+    testWidgets('AC-11.1 admin deactivates a user; history is untouched', (
       tester,
     ) async {
       useTall(tester);
@@ -258,7 +265,7 @@ void main() {
       expect(repo.users, hasLength(4)); // never deleted
     });
 
-    testWidgets('an admin cannot change their own role or status', (
+    testWidgets('AC-11.3 an admin cannot change their own role or status', (
       tester,
     ) async {
       useTall(tester);
@@ -448,7 +455,7 @@ void main() {
 
   group('work assignment chooser', () {
     testWidgets(
-      'a manager picks from active technicians only, without user admin',
+      'AC-11.5 a manager picks from active technicians only, without user admin',
       (tester) async {
         useTall(tester);
         final wos = FakeWorkOrderRepository();

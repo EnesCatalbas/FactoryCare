@@ -45,7 +45,7 @@ async function snapshot() {
   return all;
 }
 
-test('demo seeding is complete, repeatable and leaves other data alone', async (t) => {
+test('AC-15.1, AC-15.2, AC-15.3, AC-15.4 demo seeding is complete, repeatable and leaves other data alone', async (t) => {
   const s = {};
   t.after(async () => { for (const x of Object.values(s)) await x.close(); });
   await register('admin', 'admin');

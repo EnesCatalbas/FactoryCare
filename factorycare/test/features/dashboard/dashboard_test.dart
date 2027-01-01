@@ -56,7 +56,7 @@ void main() {
       }
     });
 
-    test('operator sees machines and own faults only', () {
+    test('AC-5.2 operator sees machines and own faults only', () {
       final u = userWith(RoleIds.operator);
       expect(metricsFor(u, now), [
         DashboardMetric.machines,
@@ -80,7 +80,7 @@ void main() {
       }
     });
 
-    test('technician sees assigned-work scope and no fault metrics', () {
+    test('AC-5.2 technician sees assigned-work scope and no fault metrics', () {
       final u = userWith(RoleIds.technician);
       expect(metricsFor(u, now), [
         DashboardMetric.machines,
@@ -158,7 +158,9 @@ void main() {
     Finder card(String label) =>
         find.ancestor(of: find.text(label), matching: find.byType(Card));
 
-    testWidgets('admin: six real-data cards with counts', (tester) async {
+    testWidgets('AC-5.1, AC-16.3 admin: six real-data cards with counts', (
+      tester,
+    ) async {
       final dash = counts();
       await pumpApp(tester, signedInAs('admin'), dashboard: dash);
       for (final m in DashboardMetric.values) {
@@ -194,18 +196,22 @@ void main() {
       );
     });
 
-    testWidgets('technician: assigned work, plans, own records; no faults', (
-      tester,
-    ) async {
-      final dash = counts();
-      await pumpApp(tester, signedInAs('technician'), dashboard: dash);
-      expect(card('Açık iş emri'), findsOneWidget);
-      expect(card('Bekleyen bakım'), findsOneWidget);
-      expect(find.textContaining('Tamamlanan bakım'), findsOneWidget);
-      expect(card('Açık arıza'), findsNothing);
-      expect(card('Kritik arıza'), findsNothing);
-      expect(dash.queries.any((x) => x.collection == 'fault_reports'), isFalse);
-    });
+    testWidgets(
+      'AC-16.3 technician: assigned work, plans, own records; no faults',
+      (tester) async {
+        final dash = counts();
+        await pumpApp(tester, signedInAs('technician'), dashboard: dash);
+        expect(card('Açık iş emri'), findsOneWidget);
+        expect(card('Bekleyen bakım'), findsOneWidget);
+        expect(find.textContaining('Tamamlanan bakım'), findsOneWidget);
+        expect(card('Açık arıza'), findsNothing);
+        expect(card('Kritik arıza'), findsNothing);
+        expect(
+          dash.queries.any((x) => x.collection == 'fault_reports'),
+          isFalse,
+        );
+      },
+    );
 
     testWidgets('shows loading while counts are pending', (tester) async {
       final dash = counts()..gate = Completer<void>();
@@ -236,7 +242,7 @@ void main() {
     });
 
     testWidgets(
-      'a failed count is an error, never zero; others still load; retry works',
+      'AC-5.3 a failed count is an error, never zero; others still load; retry works',
       (tester) async {
         // Tall enough for the error cards and the counts below them.
         tester.view.physicalSize = const Size(800, 1200);
@@ -298,7 +304,9 @@ void main() {
       },
     );
 
-    testWidgets('cards open the matching list or filter', (tester) async {
+    testWidgets('AC-5.4, AC-16.3 cards open the matching list or filter', (
+      tester,
+    ) async {
       await pumpApp(tester, signedInAs('admin'), dashboard: counts());
       GoRouter router() =>
           GoRouter.of(tester.element(find.byType(Scaffold).first));
@@ -355,7 +363,7 @@ void main() {
       },
     );
 
-    testWidgets('fits a small phone with large text for every role', (
+    testWidgets('AC-16.6 fits a small phone with large text for every role', (
       tester,
     ) async {
       for (final role in RoleIds.all) {

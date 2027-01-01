@@ -1,3 +1,4 @@
+// P-6.6 – Makine listesi
 import 'package:flutter/material.dart';
 
 import '../../../app/app_theme.dart';
