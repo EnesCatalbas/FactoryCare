@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('Security Rules match exactly the 15 documented collections', () {
+  test('Security Rules match exactly the documented collections', () {
     final rules = File('firestore.rules').readAsStringSync();
     expect(
       RegExp(r'match /(\w+)/\{\w+\} \{')
@@ -100,7 +100,7 @@ void main() {
           .map((m) => m[1])
           .where((name) => name != 'databases')
           .toSet(),
-      FirestoreCollections.all.toSet(),
+      {...FirestoreCollections.all, FirestoreCollections.faultPhotos},
     );
   });
 }

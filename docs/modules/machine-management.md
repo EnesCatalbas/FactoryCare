@@ -26,5 +26,10 @@ P02/P04 Auth ve ortak Firestore yapısı; P07 arıza bildirimi ve P09 bakım mak
 - Kod benzersizliği Rules ile doğrulanamaz; repository yazmadan önce `code` sorgusu yapar (büyük harfe normalize). Eşzamanlı iki yazımda yarış penceresi kalır (bilinen sınır).
 - Liste: ad sırasına göre sayfalı (20), hat/durum filtreli; arama kod veya ad **başlangıcı** ile sınırlı sorgudur (alt dizi araması yoktur).
 - Rota koruması: `/machines/new` ve `/machines/:id/edit` yalnız Admin/Manager; asıl yetki Rules'tadır.
-- Referans veri (fabrika, bölüm, hat, kategori) makine formundan satır içi eklenebilir; düzenleme/devre dışı bırakma ekranı bu fazda yoktur.
-- Detaydaki geçmiş bağlantıları (`/faults?machineId=`, `/work-orders?machineId=`, `/maintenance-plans?machineId=`, `/reports?...`) hedef modüller (P07+) gelene kadar yer tutucu ekranlara gider; filtreyi o fazlar uygular.
+- Referans veri (fabrika, bölüm, hat, kategori) makine formundan satır içi eklenebilir; düzenleme ve silme Tanımlar ekranındadır.
+- Detaydaki geçmiş bağlantıları (`/faults?machineId=`, `/work-orders?machineId=`, `/maintenance-plans?machineId=`, `/reports?...`) ilgili modülü bu makineye göre filtreli açar.
+
+## Tanımlar ekranı (FR-MACHINE-002)
+- `/definitions` (ekran 24), Admin/Manager: fabrika, bölüm, hat, kategori ve depo listelenir, eklenir, düzenlenir, devre dışı bırakılır. Depolar stok ekranındaki “Depolar” penceresinden de eklenebilir.
+- Kalıcı silme yalnız Admin’e, yalnız devre dışı kayıt için sunulur ve onay ister. Kullanılan kayıt silinmez; kullanan kayıt türü (ör. makine) gösterilir. Yetki ve teknik sınır `04` dosyasındadır.
+- TEST-DEF-01.

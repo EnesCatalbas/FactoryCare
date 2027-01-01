@@ -25,11 +25,18 @@ final referenceRepositoryProvider = Provider<ReferenceRepository>(
 );
 
 /// Factories, departments, lines and categories (bounded), loaded once and
-/// cached; invalidated after a reference record is created.
+/// cached; invalidated after a definition is created, changed or deleted.
 final referenceCatalogProvider = FutureProvider<ReferenceCatalog>((ref) {
   ref.watch(sessionScopeProvider);
   return ref.read(referenceRepositoryProvider).loadCatalog();
 }, retry: (_, _) => null);
+
+/// Every definition of one kind, for the definitions page.
+final referenceListProvider = FutureProvider.autoDispose
+    .family<List<ReferenceItem>, ReferenceKind>((ref, kind) {
+      ref.watch(sessionScopeProvider);
+      return ref.read(referenceRepositoryProvider).list(kind);
+    }, retry: (_, _) => null);
 
 /// A single machine. Not cached across visits so detail never shows stale data.
 final machineDetailProvider = FutureProvider.autoDispose

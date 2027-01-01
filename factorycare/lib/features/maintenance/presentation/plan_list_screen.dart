@@ -6,7 +6,9 @@ import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
 import 'maintenance_widgets.dart';
@@ -199,13 +201,25 @@ class _PlanTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RecordCard(
+    type: RecordType.maintenancePlan,
+    caption: 'Her ${plan.intervalDays} günde',
     title: plan.name,
     lines: [
-      machine,
-      'Her ${plan.intervalDays} günde • Sonraki: ${formatDay(plan.nextDueAt)}${due ? ' (vadesi geldi)' : ''}',
+      RecordLine(machine, icon: RecordType.machine.icon),
+      RecordLine(
+        'Sonraki: ${formatDay(plan.nextDueAt)}',
+        icon: Icons.calendar_today_outlined,
+      ),
     ],
-    badges: [PlanStatusChip(plan.status)],
-    accent: due ? StatusColors.of(context).warning : null,
+    badges: [
+      PlanStatusChip(plan.status),
+      if (due)
+        StatusBadge(
+          icon: Icons.schedule,
+          label: 'Vadesi geldi',
+          color: StatusColors.of(context).warning,
+        ),
+    ],
     onTap: onTap,
   );
 }

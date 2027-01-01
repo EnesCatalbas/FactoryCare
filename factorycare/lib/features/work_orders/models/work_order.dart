@@ -37,6 +37,9 @@ enum WorkOrderStatus {
   bool get canReassign => this == open || this == assigned;
 
   static const activeValues = ['open', 'assigned', 'in_progress'];
+
+  /// Stages of the normal flow, in order; cancelled is outside it.
+  static const lifecycle = [open, assigned, inProgress, completed];
 }
 
 class WorkOrder {
@@ -56,6 +59,7 @@ class WorkOrder {
     this.completedAt,
     this.completionSummary,
     this.createdAt,
+    this.faultPhotoCount = 0,
   });
 
   final String id;
@@ -73,6 +77,9 @@ class WorkOrder {
   final DateTime? completedAt;
   final String? completionSummary;
   final DateTime? createdAt;
+
+  /// Photos of the source fault, copied because a Technician cannot read it.
+  final int faultPhotoCount;
 
   bool get isOverdue =>
       dueAt != null && status.isActive && dueAt!.isBefore(DateTime.now());
@@ -111,6 +118,7 @@ class WorkOrder {
       completedAt: t('completedAt'),
       completionSummary: s('completionSummary'),
       createdAt: t('createdAt'),
+      faultPhotoCount: photoCountOf(d['faultPhotoCount']),
     );
   }
 }

@@ -29,6 +29,7 @@ import '../features/inventory/presentation/movement_form_screen.dart';
 import '../features/inventory/presentation/movement_list_screen.dart';
 import '../features/inventory/presentation/part_detail_screen.dart';
 import '../features/inventory/presentation/part_form_screen.dart';
+import '../features/machines/presentation/definitions_screen.dart';
 import '../features/machines/presentation/machine_detail_screen.dart';
 import '../features/reporting/presentation/reports_screen.dart';
 import '../features/users/models/user_admin.dart';
@@ -278,6 +279,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               key: ValueKey(state.uri.query),
               query: state.uri.queryParameters,
             ),
+          ),
+          GoRoute(
+            path: AppDestinations.definitions.route,
+            builder: (_, _) => const DefinitionsScreen(),
           ),
           GoRoute(
             path: AppDestinations.users.route,

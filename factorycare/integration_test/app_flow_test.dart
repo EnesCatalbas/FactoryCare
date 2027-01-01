@@ -560,4 +560,96 @@ void main() {
       await auth().signOut();
     }
   });
+
+  testWidgets('11. definitions: used ones stay, unused ones can be deleted', (
+    tester,
+  ) async {
+    final refs = FirestoreReferenceRepository();
+    final db = FirebaseFirestore.instance;
+    const server = GetOptions(source: Source.server);
+    Future<ReferenceItem> byId(ReferenceKind kind, String id) async {
+      final snap = await db.collection(kind.collection).doc(id).get(server);
+      return ReferenceItem.tryParse(kind, id, snap.data())!;
+    }
+
+    // The Manager adds one unused definition of each kind and renames it.
+    await signIn('mgr');
+    final usedLine = await byId(
+      ReferenceKind.productionLine,
+      (await db.doc('machines/$machineId').get(server))['productionLineId']
+          as String,
+    );
+    final usedFactoryId = usedLine.factoryId!;
+    final unused = <ReferenceItem>[];
+    for (final kind in ReferenceKind.values) {
+      final factoryId = kind == ReferenceKind.productionLine
+          ? usedFactoryId
+          : null;
+      final item = await refs.create(
+        ReferenceInput(
+          kind: kind,
+          name: 'Silinecek',
+          code: 'X$run',
+          factoryId: factoryId,
+        ),
+      );
+      await refs.update(
+        item.id,
+        ReferenceInput(
+          kind: kind,
+          name: 'Yeni ad',
+          code: 'X$run',
+          factoryId: factoryId,
+        ),
+      );
+      await refs.setActive(item, false);
+      final saved = await byId(kind, item.id);
+      expect((saved.name, saved.isActive), ('Yeni ad', false));
+      expect(saved.factoryId, factoryId);
+      unused.add(saved);
+    }
+    // Only an Admin deletes.
+    await expectLater(
+      refs.delete(unused.last),
+      _fails(AppErrorKind.permissionDenied),
+    );
+
+    await signIn('admin');
+    for (final item in unused) {
+      await refs.delete(item);
+      final snap = await db
+          .collection(item.kind.collection)
+          .doc(item.id)
+          .get(server);
+      expect(snap.exists, isFalse, reason: item.kind.name);
+    }
+
+    // Definitions in use: refused while active and also when inactive.
+    final machine = await db.doc('machines/$machineId').get(server);
+    final used = [
+      usedLine,
+      await byId(ReferenceKind.factory, usedFactoryId),
+      await byId(
+        ReferenceKind.machineCategory,
+        machine['categoryId'] as String,
+      ),
+      await byId(ReferenceKind.warehouse, warehouseId),
+    ];
+    for (final item in used) {
+      await expectLater(refs.delete(item), _fails(AppErrorKind.validation));
+      await refs.setActive(item, false);
+      await expectLater(
+        refs.delete(item),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.message,
+            'message',
+            contains('kullanıldığı için silinemez'),
+          ),
+        ),
+      );
+      await refs.setActive(item, true);
+    }
+    await auth().signOut();
+  });
 }

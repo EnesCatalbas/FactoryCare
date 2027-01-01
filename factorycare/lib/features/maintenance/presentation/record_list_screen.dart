@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
@@ -94,6 +95,22 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          const RecordTypeIcon(
+                            RecordType.maintenanceRecord,
+                            size: 28,
+                          ),
+                          const SizedBox(width: Spacing.sm),
+                          Expanded(
+                            child: Text(
+                              RecordType.maintenanceRecord.label,
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: Spacing.xs),
                       Text(
                         machineLabel(
                           ref,

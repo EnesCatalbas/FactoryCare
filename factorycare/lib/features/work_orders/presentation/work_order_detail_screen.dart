@@ -6,6 +6,8 @@ import '../../../core/constants/spacing.dart';
 import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
+import '../../faults/presentation/fault_photos.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
 import '../../faults/presentation/fault_chips.dart';
@@ -58,12 +60,6 @@ class _Content extends ConsumerStatefulWidget {
 }
 
 class _ContentState extends ConsumerState<_Content> {
-  static const _lifecycle = [
-    WorkOrderStatus.open,
-    WorkOrderStatus.assigned,
-    WorkOrderStatus.inProgress,
-    WorkOrderStatus.completed,
-  ];
   final _summary = TextEditingController();
   String? _technicianId;
   FaultPriority? _priority;
@@ -303,7 +299,7 @@ class _ContentState extends ConsumerState<_Content> {
             label: const Text('İş emri listesi'),
           ),
         ),
-        Text(o.title, style: theme.textTheme.headlineSmall),
+        RecordHeader(type: RecordType.workOrder, title: o.title),
         const SizedBox(height: Spacing.sm),
         Wrap(
           spacing: Spacing.sm,
@@ -315,8 +311,8 @@ class _ContentState extends ConsumerState<_Content> {
         if (o.status != WorkOrderStatus.cancelled) ...[
           const SizedBox(height: Spacing.md),
           StatusSteps(
-            stages: [for (final s in _lifecycle) s.label],
-            current: _lifecycle.indexOf(o.status),
+            stages: [for (final s in WorkOrderStatus.lifecycle) s.label],
+            current: WorkOrderStatus.lifecycle.indexOf(o.status),
           ),
         ],
         const SizedBox(height: Spacing.md),
@@ -366,22 +362,33 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           ),
         ),
+        if (o.sourceFaultReportId != null && o.faultPhotoCount > 0) ...[
+          const SizedBox(height: Spacing.md),
+          FaultPhotoSection(
+            faultId: o.sourceFaultReportId!,
+            count: o.faultPhotoCount,
+          ),
+          const SizedBox(height: Spacing.sm),
+        ],
         const SizedBox(height: Spacing.sm),
-        Wrap(
-          spacing: Spacing.sm,
-          children: [
-            TextButton.icon(
-              onPressed: () => context.go('/machines/${o.machineId}'),
-              icon: const Icon(Icons.precision_manufacturing_outlined),
-              label: const Text('Makine detayı'),
-            ),
-            if (isStaff && o.sourceFaultReportId != null)
-              TextButton.icon(
-                onPressed: () => context.go('/faults/${o.sourceFaultReportId}'),
-                icon: const Icon(Icons.report_problem_outlined),
-                label: const Text('Kaynak arıza'),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              RecordLinkTile(
+                type: RecordType.machine,
+                label: 'Makine detayı',
+                onTap: () => context.go('/machines/${o.machineId}'),
               ),
-          ],
+              if (isStaff && o.sourceFaultReportId != null)
+                RecordLinkTile(
+                  type: RecordType.fault,
+                  label: 'Kaynak arıza',
+                  onTap: () => context.go('/faults/${o.sourceFaultReportId}'),
+                ),
+            ],
+          ),
         ),
         if ((o.status == WorkOrderStatus.inProgress ||
                 o.status == WorkOrderStatus.completed) &&

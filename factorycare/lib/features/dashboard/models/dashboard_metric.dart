@@ -1,46 +1,53 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/record_type.dart';
+
 /// The six dashboard indicators (docs/modules/dashboard.md, FR-DASH-001).
 enum DashboardMetric {
   machines(
     label: 'Toplam makine',
-    icon: Icons.precision_manufacturing_outlined,
+    type: RecordType.machine,
     route: '/machines',
   ),
   activeFaults(
     label: 'Açık arıza',
-    icon: Icons.report_problem_outlined,
+    type: RecordType.fault,
     route: '/faults?status=active',
   ),
   openWorkOrders(
     label: 'Açık iş emri',
-    icon: Icons.assignment_outlined,
+    type: RecordType.workOrder,
     route: '/work-orders?status=active',
   ),
   pendingPlans(
     label: 'Bekleyen bakım',
-    icon: Icons.event_repeat_outlined,
+    type: RecordType.maintenancePlan,
     route: '/maintenance-plans?due=true',
   ),
   completedMaintenance(
     label: 'Tamamlanan bakım (30 gün)',
-    icon: Icons.build_circle_outlined,
+    type: RecordType.maintenanceRecord,
     route: '/reports?metric=completed-maintenance&days=30',
   ),
   criticalFaults(
     label: 'Kritik arıza',
+    type: RecordType.fault,
     icon: Icons.priority_high,
     route: '/faults?priority=critical&status=active',
   );
 
   const DashboardMetric({
     required this.label,
-    required this.icon,
+    required this.type,
     required this.route,
+    this.icon,
   });
 
   final String label;
-  final IconData icon;
+  final RecordType type;
+
+  /// Replaces the type's icon.
+  final IconData? icon;
 
   /// Destination list/filter opened when the card is tapped.
   final String route;

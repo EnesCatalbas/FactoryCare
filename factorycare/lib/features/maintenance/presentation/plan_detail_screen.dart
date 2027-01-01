@@ -7,6 +7,7 @@ import '../../../core/data/local_copy.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
@@ -133,7 +134,7 @@ class _ContentState extends ConsumerState<_Content> {
             label: const Text('Plan listesi'),
           ),
         ),
-        Text(p.name, style: theme.textTheme.headlineSmall),
+        RecordHeader(type: RecordType.maintenancePlan, title: p.name),
         const SizedBox(height: Spacing.sm),
         Wrap(
           spacing: Spacing.sm,
@@ -175,12 +176,13 @@ class _ContentState extends ConsumerState<_Content> {
           ),
         ),
         const SizedBox(height: Spacing.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.go('/machines/${p.machineId}'),
-            icon: const Icon(Icons.precision_manufacturing_outlined),
-            label: const Text('Makine detayı'),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: RecordLinkTile(
+            type: RecordType.machine,
+            label: 'Makine detayı',
+            onTap: () => context.go('/machines/${p.machineId}'),
           ),
         ),
         if (isStaff && !p.status.isTerminal) ...[

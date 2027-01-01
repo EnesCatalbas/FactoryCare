@@ -7,6 +7,7 @@
 - İş emri sıfır veya bir teknisyene atanabilir. Atama yalnız Admin/Manager; teknisyen yalnız kendisine atanmış işi günceller.
 - Plan, makine, aralık ve sonraki tarihi tanımlar; tamamlanan bakım `maintenance_records` içine yeni, tarihsel kayıt olarak yazılır.
 - Bakım parça tüketimi, iş emri ve bakım kaydıyla bağlanan `out` stock movement üretir. Stok bakiyesi negatif olamaz; bakiyeyi doğrudan düzenleme yoktur.
+- Fabrika, bölüm, hat, kategori ve depo ancak devre dışıysa ve hiçbir kayıt kullanmıyorsa kalıcı silinir. Devre dışı tanım yeni kayıtta seçilemez; onu kullanan kayıtlar değişmez.
 - Arıza, iş emri, maintenance record ve stock movement geçmişi sessizce silinmez. İptal/kapatma veya dengeleyici hareket kullanılır.
 
 ## Durum makineleri

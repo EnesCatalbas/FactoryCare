@@ -150,29 +150,42 @@ class StatusSteps extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              for (var i = 0; i < stages.length; i++) ...[
-                if (i > 0) const SizedBox(width: Spacing.xs),
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i <= current
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        StageBar(count: stages.length, current: current),
         const SizedBox(height: Spacing.xs),
         Text(caption, style: theme.textTheme.bodySmall),
       ],
+    );
+  }
+}
+
+/// One bar per lifecycle stage, filled up to [current]. Decorative: the stage
+/// is always named beside it.
+class StageBar extends StatelessWidget {
+  const StageBar({super.key, required this.count, required this.current});
+
+  final int count;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (var i = 0; i < count; i++) ...[
+            if (i > 0) const SizedBox(width: Spacing.xs),
+            Expanded(
+              child: Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i <= current ? scheme.primary : scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -522,12 +522,36 @@ void main() {
       expect(repo.orders.single.status, WorkOrderStatus.open);
     });
 
+    testWidgets('list names the assignee, or says nobody is assigned', (
+      tester,
+    ) async {
+      useTall(tester);
+      final repo = FakeWorkOrderRepository(
+        technicians: const [
+          TechnicianOption(uid: 't1', displayName: 'Çağrı Işık'),
+        ],
+        orders: [
+          sampleOrder('a', technician: 't1', status: WorkOrderStatus.assigned),
+          sampleOrder('b'),
+          sampleOrder('c', technician: 'x', status: WorkOrderStatus.assigned),
+        ],
+      );
+      await pumpApp(tester, signedInAs(RoleIds.admin), workOrders: repo);
+      await goTo(tester, '/work-orders');
+      expect(find.text('Çağrı Işık'), findsOneWidget);
+      expect(find.text('Atanmadı'), findsOneWidget);
+      expect(find.text('Teknisyen (artık aktif değil)'), findsOneWidget);
+      expect(find.text('İş emri • Normal öncelik'), findsNWidgets(3));
+    });
+
     testWidgets('source fault link and missing order', (tester) async {
       final repo = FakeWorkOrderRepository(
         orders: [sampleOrder('a', faultId: 'f1')],
       );
       await pumpApp(tester, signedInAs(RoleIds.admin), workOrders: repo);
       await goTo(tester, '/work-orders/a');
+      await tester.ensureVisible(find.text('Kaynak arıza'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Kaynak arıza'));
       await tester.pumpAndSettle();
       expect(pathOf(tester), '/faults/f1');

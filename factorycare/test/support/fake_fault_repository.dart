@@ -13,6 +13,7 @@ FaultReport sampleFault(
   FaultPriority priority = FaultPriority.normal,
   String machineId = '1',
   String? summary,
+  int photoCount = 0,
 }) => FaultReport(
   id: id,
   machineId: machineId,
@@ -25,6 +26,7 @@ FaultReport sampleFault(
   machineCodeSnapshot: 'M-1',
   machineNameSnapshot: 'Makine 1',
   resolutionSummary: summary,
+  photoCount: photoCount,
 );
 
 /// In-memory repository applying the same scope and validation as the real one.
@@ -123,6 +125,7 @@ class FakeFaultRepository implements FaultRepository {
         priority: input.priority,
         status: FaultStatus.open,
         reportedAt: DateTime(2026, 1, 6),
+        photoCount: input.photoCount,
         machineCodeSnapshot: 'M-1',
         machineNameSnapshot: 'Makine 1',
       ),
@@ -164,6 +167,7 @@ class FakeFaultRepository implements FaultRepository {
       machineCodeSnapshot: cur.machineCodeSnapshot,
       machineNameSnapshot: cur.machineNameSnapshot,
       resolutionSummary: change.resolutionSummary ?? cur.resolutionSummary,
+      photoCount: cur.photoCount,
     );
   }
 }

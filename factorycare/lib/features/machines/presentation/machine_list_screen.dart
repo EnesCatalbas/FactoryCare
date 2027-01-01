@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/machine_repository.dart';
@@ -288,12 +289,17 @@ class _MachineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = catalog?.lineLocation(machine.productionLineId);
     final category = catalog?.category(machine.categoryId)?.name;
-    final details = [machine.code, ?location, ?category].join(' • ');
     return RecordCard(
+      type: RecordType.machine,
+      caption: machine.code,
+      status: MachineStatusChip(machine.status),
       title: machine.name,
-      lines: [details],
-      badges: [MachineStatusChip(machine.status)],
-      accent: machineStatusColor(context, machine.status),
+      lines: [
+        if (location != null)
+          RecordLine(location, icon: Icons.location_on_outlined),
+        if (category != null)
+          RecordLine(category, icon: Icons.category_outlined),
+      ],
       onTap: onTap,
     );
   }

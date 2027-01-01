@@ -186,7 +186,7 @@ class _UserTile extends StatelessWidget {
     return RecordCard(
       title: user.displayName,
       leading: InitialsAvatar(user.displayName),
-      lines: [?user.jobTitle],
+      lines: [if (user.jobTitle != null) RecordLine(user.jobTitle!)],
       badges: [
         StatusBadge(
           icon: Icons.badge_outlined,

@@ -13,9 +13,23 @@ Material 3 tabanlı, Türkçe, sade ve endüstriyel bir arayüz. Palet (`lib/app
 | Arka plan / kart / kart kenarlığı | `#F4F6F8` / `#FFFFFF` / `#D5DCE3` |
 | Metin / ikincil metin | `#16202B` / `#52606D` |
 
-Kartlar gölgesiz, 1dp kenarlıklı ve 12dp köşelidir; düğme ve alanlar 8dp, durum rozetleri 6dp köşelidir. Liste satırları ortak `RecordCard`, durum ve öncelik ortak `StatusBadge` ile gösterilir; rozet tıklanabilir görünmez. Kart solundaki renk şeridi yalnız ek vurgudur. Renk tek başına durum anlatmaz; ikon ve metin etiketi de gösterilir. Kontrast, okunabilir tipografi, 8dp tabanlı boşluk, dokunma alanı ve küçük Android ekranlarında kaydırma gözetilir.
+Kartlar gölgesiz, 1dp kenarlıklı ve 12dp köşelidir; düğme ve alanlar 8dp, durum rozetleri 6dp köşelidir. Liste satırları ortak `RecordCard`, durum ve öncelik ortak `StatusBadge` ile gösterilir; rozet tıklanabilir görünmez. Renk tek başına durum anlatmaz; ikon ve metin etiketi de gösterilir. Kontrast, okunabilir tipografi, 8dp tabanlı boşluk, dokunma alanı ve küçük Android ekranlarında kaydırma gözetilir.
 
 **Dil:** Uygulama `tr_TR` yerel ayarıyla çalışır (`flutter_localizations`, Flutter SDK). Bu ayar olmadan Roboto “fi” harflerini i’nin noktası olmadan birleştirir ve takvim gibi hazır bileşenler İngilizce görünür. Büyük/küçük harf ve arama işlemlerinde Dart’ın `toLowerCase/toUpperCase` yerine `lib/core/text/turkish.dart` kullanılır (ı/I, i/İ); e-posta ve A-Z kodlar hariçtir.
+
+### Kayıt türü kimliği
+Her kayıt türünün tek bir ikonu, rengi ve adı vardır (`RecordType`, `lib/core/widgets/record_type.dart`). Aynı kimlik liste kartında, detay başlığında, panoda, raporlarda ve ilgili kayıt bağlantılarında kullanılır.
+
+| Tür | Renk (ikon / kutu) | Kartta öne çıkan bilgi |
+|---|---|---|
+| Makine | `#0B5563` / `#DCF0F3` | Kod, sağ üstte durum, konum, kategori |
+| Arıza | `#8A3324` / `#FAE5DF` | Bildirilme zamanı, makine, öncelik, durum |
+| İş emri | `#4A3C9A` / `#EBE8FB` | Öncelik, makine, teknisyen, termin, aşama çubuğu, durum |
+| Bakım planı / bakım kaydı | `#7E2A5A` / `#F8E6F0` (ikonları farklı) | Aralık, makine, sonraki tarih |
+| Yedek parça | `#5C4A1F` / `#F2ECDC` | Kod, mevcut miktar ve eşik, stok durumu |
+| Konum (fabrika, bölüm, hat) | `#44505C` / `#E8ECF0` | Makine detayında “Fabrika › Bölüm › Üretim hattı” yolu |
+
+Tür rengi yalnız ikon kutusunda, detay başlığındaki tür adında ve rapor sekmesi ikonunda kullanılır; kırmızı, turuncu ve yeşil durum rozetlerine ayrılmıştır. Türün adı her zaman yazıyla da görünür. İş emri listesinde teknisyen adını yalnız Admin/Bakım Yöneticisi görür; teknisyen kendi işlerinde “Size atandı” görür. Fabrika, bölüm ve hattın ayrı ekranı yoktur.
 
 ## Ekran düzeni
 Giriş sonrası role göre gezinme; üst bölümde başlık, arama/filtre, listelerde kart veya kompakt satır, detayda belirgin durum/öncelik ve birincil işlem. Formlarda zorunlular açıkça işaretlenir, seçimler serbest metin yerine uygun Firestore kaydından yapılır. Silme yerine devre dışı bırakma veya iptal için açıklamalı onay diyaloğu kullanılır. Kritik işlemlerde sonuç ve stok bakiyesi açıkça görünür.
@@ -24,6 +38,7 @@ Giriş sonrası role göre gezinme; üst bölümde başlık, arama/filtre, liste
 - **Liste filtreleri:** açılır alanlar yerine “Durum: Tümü” biçiminde düğmeler (`FilterMenu`); seçenekler alt sayfada açılır.
 - **Detay ve formlar:** ana eylem (formda kaydet, iş emrinde başlat/tamamla) altta sabit durur (`ActionBarLayout`); görünmeyen bir alan hatası veya hata bandı kendiliğinden görünüme kaydırılır. Formlar başlıklı bölümlere ayrılır.
 - **Yaşam döngüsü:** arıza ve iş emri detayında aşama çubuğu ve sıradaki aşama gösterilir (`StatusSteps`). Bakım geçmişi zaman çizgisi olarak listelenir.
+- **Fotoğraflar:** arıza formunda isteğe bağlıdır; detayda 96dp küçük resimler, dokununca tam ekran ve yakınlaştırma. Gönderiliyor, gönderilemedi, açılamadı ve henüz gelmedi durumları karonun içinde yazıyla görünür. Listede yalnız “2 fotoğraf” rozeti vardır.
 - **Marka:** amblem dişli, anahtar ve onay işaretinden oluşur; uygulama içinde yazısız şekil (`BrandEmblem`) açık zemin üzerinde, adın yanında veya üstünde kullanılır.
 - **Giriş ekranları:** ortalanmış amblem ve “FactoryCare” adı, altında sade form alanları.
 - **Başarı/hata bildirimi:** sabit eylem düğmesini kapatmayacak yükseklikte yüzen snackbar.

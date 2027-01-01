@@ -77,6 +77,7 @@ class FaultReport {
     this.machineNameSnapshot,
     this.closedAt,
     this.resolutionSummary,
+    this.photoCount = 0,
   });
 
   final String id;
@@ -91,6 +92,9 @@ class FaultReport {
   final String? machineNameSnapshot;
   final DateTime? closedAt;
   final String? resolutionSummary;
+
+  /// Photos chosen at creation; one that is still missing was never sent.
+  final int photoCount;
 
   String get machineLabel {
     final code = machineCodeSnapshot;
@@ -132,9 +136,13 @@ class FaultReport {
       machineNameSnapshot: s('machineNameSnapshot'),
       closedAt: t('closedAt'),
       resolutionSummary: s('resolutionSummary'),
+      photoCount: photoCountOf(d['photoCount']),
     );
   }
 }
+
+/// A stored photo count; anything unexpected counts as no photos.
+int photoCountOf(Object? v) => v is int && v >= 1 && v <= 3 ? v : 0;
 
 /// Operator/Manager input for a new report. Reporter and status are never
 /// part of the input: they come from Auth and are always `open`.
@@ -144,12 +152,14 @@ class FaultInput {
     required this.title,
     required this.description,
     required this.priority,
+    this.photoCount = 0,
   });
 
   final String machineId;
   final String title;
   final String description;
   final FaultPriority priority;
+  final int photoCount;
 }
 
 /// Triage change by Admin/Manager.

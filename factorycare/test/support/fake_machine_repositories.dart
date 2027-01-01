@@ -91,22 +91,102 @@ class FakeReferenceRepository implements ReferenceRepository {
       isActive: true,
       factoryId: input.factoryId,
     );
-    catalog = ReferenceCatalog(
-      factories: [
-        ...catalog.factories,
-        if (input.kind == ReferenceKind.factory) item,
-      ],
-      departments: catalog.departments,
-      lines: [
-        ...catalog.lines,
-        if (input.kind == ReferenceKind.productionLine) item,
-      ],
-      categories: [
-        ...catalog.categories,
-        if (input.kind == ReferenceKind.machineCategory) item,
-      ],
-    );
+    _replace(input.kind, [..._of(input.kind), item]);
     return item;
+  }
+
+  /// Warehouses are not part of the catalog.
+  List<ReferenceItem> warehouses = [];
+
+  /// Failure of the next update/setActive/delete.
+  AppException? writeFailure;
+  AppException? listFailure;
+
+  /// Ids some record still uses, with the name of that record type.
+  final Map<String, String> usedBy = {};
+  final List<String> deleted = [];
+
+  List<ReferenceItem> _of(ReferenceKind kind) => switch (kind) {
+    ReferenceKind.factory => catalog.factories,
+    ReferenceKind.department => catalog.departments,
+    ReferenceKind.productionLine => catalog.lines,
+    ReferenceKind.machineCategory => catalog.categories,
+    ReferenceKind.warehouse => warehouses,
+  };
+
+  void _replace(ReferenceKind kind, List<ReferenceItem> items) {
+    if (kind == ReferenceKind.warehouse) {
+      warehouses = items;
+      return;
+    }
+    List<ReferenceItem> pick(ReferenceKind k) => k == kind ? items : _of(k);
+    catalog = ReferenceCatalog(
+      factories: pick(ReferenceKind.factory),
+      departments: pick(ReferenceKind.department),
+      lines: pick(ReferenceKind.productionLine),
+      categories: pick(ReferenceKind.machineCategory),
+    );
+  }
+
+  void _failWrite() {
+    final f = writeFailure;
+    writeFailure = null;
+    if (f != null) throw f;
+  }
+
+  ReferenceItem _copy(ReferenceItem i, {ReferenceInput? input, bool? active}) =>
+      ReferenceItem(
+        id: i.id,
+        kind: i.kind,
+        name: input?.name.trim() ?? i.name,
+        code: input?.code.trim() ?? i.code,
+        isActive: active ?? i.isActive,
+        factoryId: input == null ? i.factoryId : input.factoryId,
+        departmentId: input == null ? i.departmentId : input.departmentId,
+        location: input == null ? i.location : input.location,
+      );
+
+  @override
+  Future<List<ReferenceItem>> list(ReferenceKind kind) async {
+    final f = listFailure;
+    if (f != null) throw f;
+    return List.of(_of(kind));
+  }
+
+  @override
+  Future<void> update(String id, ReferenceInput input) async {
+    _failWrite();
+    final items = _of(input.kind);
+    if (items.any((i) => i.id != id && i.code == input.code.trim())) {
+      throw const ValidationException({'code': 'Bu kod zaten kullanılıyor.'});
+    }
+    _replace(input.kind, [
+      for (final i in items) i.id == id ? _copy(i, input: input) : i,
+    ]);
+  }
+
+  @override
+  Future<void> setActive(ReferenceItem item, bool active) async {
+    _failWrite();
+    _replace(item.kind, [
+      for (final i in _of(item.kind))
+        i.id == item.id ? _copy(i, active: active) : i,
+    ]);
+  }
+
+  @override
+  Future<void> delete(ReferenceItem item) async {
+    _failWrite();
+    final current = _of(item.kind).firstWhere((i) => i.id == item.id);
+    if (current.isActive) throw ReferenceRepository.stillActive;
+    if (usedBy[item.id] case final user?) {
+      throw ReferenceRepository.inUse([user]);
+    }
+    deleted.add(item.id);
+    _replace(item.kind, [
+      for (final i in _of(item.kind))
+        if (i.id != item.id) i,
+    ]);
   }
 }
 

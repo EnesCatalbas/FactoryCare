@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +10,14 @@ import '../../../core/widgets/feedback_widgets.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/fault_validation.dart';
 import '../models/fault_report.dart';
+import '../providers/fault_photo_providers.dart';
 import '../providers/fault_providers.dart';
+import 'fault_photos.dart';
 import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 14 — Fault Report Create (Operator, Manager, Admin). The reporter is
-/// the signed-in user; the status is always `open`. No attachments.
+/// the signed-in user; the status is always `open`. Photos are
+/// optional and are sent after the report is saved.
 class FaultCreateScreen extends ConsumerStatefulWidget {
   const FaultCreateScreen({super.key, this.machineId});
 
@@ -29,6 +34,8 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
   final _description = TextEditingController();
   String? _machineId;
   FaultPriority _priority = FaultPriority.normal;
+  List<Uint8List> _photos = const [];
+  bool _preparing = false;
   bool _busy = false;
   String? _error;
   Map<String, String> _server = {};
@@ -49,7 +56,8 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
   String? _check(String key, String? local) => local ?? _server[key];
 
   Future<void> _submit() async {
-    if (_busy) return; // duplicate submit guard
+    // Duplicate submit guard; a photo still being prepared must not be lost.
+    if (_busy || _preparing) return;
     setState(() => _server = {});
     if (!_formKey.currentState!.validate()) return;
     final session = ref.read(sessionProvider);
@@ -67,10 +75,12 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
               title: _title.text,
               description: _description.text,
               priority: _priority,
+              photoCount: _photos.length,
             ),
             reporterId: session.user.uid,
           );
       // Reached only after the write really succeeded.
+      ref.read(faultPhotoUploadsProvider.notifier).sendAll(id, _photos);
       if (mounted) {
         showSuccessSnackBar(context, 'Arıza bildirimi oluşturuldu.');
         context.go('/faults/$id');
@@ -97,7 +107,11 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
         : null;
 
     return ActionBarLayout(
-      action: BusyButton(busy: _busy, onPressed: _submit, label: 'Gönder'),
+      action: BusyButton(
+        busy: _busy || _preparing,
+        onPressed: _submit,
+        label: 'Gönder',
+      ),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -188,6 +202,14 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
                     DropdownMenuItem(value: p, child: Text(p.label)),
                 ],
                 onChanged: (v) => setState(() => _priority = v ?? _priority),
+              ),
+              const SizedBox(height: Spacing.md),
+              const FormSection('Fotoğraflar'),
+              FaultPhotoField(
+                photos: _photos,
+                enabled: !_busy,
+                onPreparing: (v) => setState(() => _preparing = v),
+                onChanged: (v) => setState(() => _photos = v),
               ),
             ],
           ),

@@ -155,7 +155,7 @@ void main() {
       await goTo(tester, '/maintenance-plans');
       expect(find.text('Vadesi geçmiş plan'), findsOneWidget);
       expect(find.text('Gelecek plan'), findsOneWidget);
-      expect(find.textContaining('vadesi geldi'), findsOneWidget);
+      expect(find.text('Vadesi geldi'), findsOneWidget);
       expect(find.textContaining('Her 30 günde'), findsWidgets);
       expect(find.text('Plan oluştur'), findsOneWidget);
     });

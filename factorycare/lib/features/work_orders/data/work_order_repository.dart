@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../shared/firebase/app_transaction.dart';
 import '../../../shared/firebase/firestore_collections.dart';
+import '../../faults/models/fault_report.dart';
 import '../../machines/models/machine.dart';
 import '../models/work_order.dart';
 import 'work_order_validation.dart';
@@ -230,6 +231,7 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
         });
       }
       final faultId = input.sourceFaultReportId;
+      FaultReport? source;
       if (faultId != null) {
         final fault = await _db
             .collection(FirestoreCollections.faultReports)
@@ -241,12 +243,16 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
             'Kaynak arıza kaydı bulunamadı.',
           );
         }
+        source = FaultReport.tryParse(fault.id, fault.data());
       }
       final tech = input.assignedTechnicianId;
       if (tech != null) await _requireActiveTechnician(tech);
 
       final description = input.description?.trim();
-      final ref = await _orders.add({
+      final photos = source?.photoCount ?? 0;
+      final ref = _orders.doc();
+      final batch = _db.batch();
+      batch.set(ref, {
         'title': input.title.trim(),
         'machineId': machine.id,
         'createdById': createdById,
@@ -260,9 +266,21 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
         if (input.dueAt != null) 'dueAt': Timestamp.fromDate(input.dueAt!),
         if (description != null && description.isNotEmpty)
           'description': description,
+        if (photos > 0) 'faultPhotoCount': photos,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      // Lets the assigned Technician see the photos (firestore.rules).
+      if (photos > 0 && !source!.status.isTerminal) {
+        batch.update(
+          _db.collection(FirestoreCollections.faultReports).doc(faultId),
+          {
+            'photoWorkOrderId': ref.id,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+        );
+      }
+      await batch.commit();
       return ref.id;
     } catch (e) {
       throw e is AppException ? e : mapFirestoreError(e);

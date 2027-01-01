@@ -7,6 +7,7 @@ import '../../../core/data/local_copy.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../maintenance/presentation/maintenance_widgets.dart';
 import '../../maintenance/providers/maintenance_providers.dart';
@@ -132,7 +133,7 @@ class _ContentState extends ConsumerState<_Content> {
             label: const Text('Parça listesi'),
           ),
         ),
-        Text(p.name, style: theme.textTheme.headlineSmall),
+        RecordHeader(type: RecordType.sparePart, title: p.name),
         const SizedBox(height: Spacing.sm),
         Wrap(
           spacing: Spacing.sm,

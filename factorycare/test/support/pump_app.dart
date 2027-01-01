@@ -2,6 +2,7 @@ import 'package:factorycare/app/app.dart';
 import 'package:factorycare/features/auth/models/app_user.dart';
 import 'package:factorycare/features/auth/providers/auth_providers.dart';
 import 'package:factorycare/features/dashboard/providers/dashboard_providers.dart';
+import 'package:factorycare/features/faults/providers/fault_photo_providers.dart';
 import 'package:factorycare/features/faults/providers/fault_providers.dart';
 import 'package:factorycare/features/machines/providers/machine_providers.dart';
 import 'package:factorycare/features/inventory/providers/inventory_providers.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_dashboard_repository.dart';
+import 'fake_fault_photos.dart';
 import 'fake_fault_repository.dart';
 import 'fake_machine_repositories.dart';
 import 'fake_inventory_repository.dart';
@@ -36,6 +38,8 @@ Future<void> pumpApp(
   FakeInventoryRepository? inventory,
   FakeUserAdminRepository? userAdmin,
   FakeReportRepository? reports,
+  FakeFaultPhotoRepository? photos,
+  FakeFaultPhotoPicker? picker,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -47,6 +51,12 @@ Future<void> pumpApp(
         ..._machineOverrides(machines),
         faultRepositoryProvider.overrideWithValue(
           faults ?? FakeFaultRepository(),
+        ),
+        faultPhotoRepositoryProvider.overrideWithValue(
+          photos ?? FakeFaultPhotoRepository(),
+        ),
+        faultPhotoPickerProvider.overrideWithValue(
+          picker ?? FakeFaultPhotoPicker(),
         ),
         workOrderRepositoryProvider.overrideWithValue(
           workOrders ?? FakeWorkOrderRepository(),

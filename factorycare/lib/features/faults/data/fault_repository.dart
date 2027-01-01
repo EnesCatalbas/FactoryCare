@@ -155,6 +155,7 @@ class FirestoreFaultRepository implements FaultRepository {
         'status': FaultStatus.open.value,
         'machineCodeSnapshot': machine.code,
         'machineNameSnapshot': machine.name,
+        if (input.photoCount > 0) 'photoCount': input.photoCount,
         'reportedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),

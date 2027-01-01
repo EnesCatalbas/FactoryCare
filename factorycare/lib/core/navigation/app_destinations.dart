@@ -95,6 +95,12 @@ abstract final class AppDestinations {
     // Each role reports only on its own scope; Operators on their own faults.
     roles: _all,
   );
+  static const definitions = AppDestination(
+    route: '/definitions',
+    label: 'Tanımlar',
+    icon: Icons.account_tree_outlined,
+    roles: {RoleIds.admin, RoleIds.maintenanceManager},
+  );
   static const users = AppDestination(
     route: '/users',
     label: 'Kullanıcılar',
@@ -128,6 +134,7 @@ abstract final class AppDestinations {
     maintenancePlans,
     inventory,
     reports,
+    definitions,
     users,
     roles,
   ];

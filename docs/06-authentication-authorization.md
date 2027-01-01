@@ -16,10 +16,13 @@ Oturumu açık kalmış kullanıcı uygulamayı açtığında, cihazdaki profil 
 ## Erişim matrisi
 | Kaynak/işlem | Admin | Manager | Technician | Operator |
 |---|---|---|---|---|
-| `users` | CRUD, rol atama ve deaktivasyon | sınırlı teknisyen listeleme/atama için read; rol/profile yönetimi yok | kendi profil read/update izinli alanlar | kendi profil read/update izinli alanlar |
-| `roles`,`permissions` | CRUD, sistem rolünü silmeden | read | read gerekliyse | read gerekliyse |
-| Organizasyon, makine, parça, depo | CRUD/deactivate | CRUD/deactivate | ilgili kayıtları read | yetkili makine read |
-| `fault_reports` | tüm CRUD/iş akışı | tüm operasyon CRUD/iş akışı | atanan işin ilgili arızasını read | create, own read, sınırlı own update |
+| `users` | read, düzenleme, rol atama ve deaktivasyon; silme yok | sınırlı teknisyen listeleme/atama için read; rol/profile yönetimi yok | kendi profil read/update izinli alanlar | kendi profil read/update izinli alanlar |
+| `roles` | oluştur/düzenle; silme yok | read | read | read |
+| `permissions` | oluştur/düzenle; silme yok | erişim yok | erişim yok | erişim yok |
+| Fabrika, bölüm, hat, kategori, depo | oluştur/düzenle/deactivate; devre dışı ve kullanılmayanı sil | oluştur/düzenle/deactivate | read | read (depo hariç) |
+| Makine, parça | oluştur/düzenle/deactivate | oluştur/düzenle/deactivate | read | makine read |
+| `fault_reports` | tüm CRUD/iş akışı | tüm operasyon CRUD/iş akışı | read yok; atanan iş emrindeki bilgi ve arıza fotoğrafları | create, own read, sınırlı own update |
+| `fault_reports/photos` | read; kendi açık arızasına create | read; kendi açık arızasına create | bağlı iş emri kendisine atanmışsa read | own read; kendi açık arızasına create |
 | `work_orders`,`maintenance_plans` | tüm | tüm | assigned work read ve dar update | kendi arızası ile bağlantılı sınırlı iş özeti read |
 | `maintenance_records`,`stock_movements` | tüm read; kayıt/stoğu yönetir | tüm read; bakım/stoğu yönetir | assigned work ile create; ilgili read; update/delete yok | read yok |
 | `dashboard`,`reporting` | tüm kapsam | operasyon kapsamı | kendi atamaları | kendi arızaları ve genel makine bilgisi |

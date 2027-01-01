@@ -404,20 +404,6 @@ void main() {
       expect(faults.faults, hasLength(1));
     });
 
-    testWidgets('no file or image field is offered', (tester) async {
-      useTall(tester);
-      await pumpApp(
-        tester,
-        signedInAs(RoleIds.operator),
-        machines: machinesRepo(),
-      );
-      await goTo(tester, '/faults/new');
-      expect(find.byIcon(Icons.attach_file), findsNothing);
-      expect(find.byIcon(Icons.camera_alt), findsNothing);
-      expect(find.textContaining('Fotoğraf'), findsNothing);
-      expect(find.textContaining('Dosya'), findsNothing);
-    });
-
     testWidgets('technician is redirected away from create', (tester) async {
       await pumpApp(tester, signedInAs(RoleIds.technician));
       await goTo(tester, '/faults/new');

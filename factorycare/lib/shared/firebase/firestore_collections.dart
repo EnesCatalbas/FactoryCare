@@ -1,5 +1,5 @@
 /// The 15 top-level Firestore collections defined in docs/04-database-design.md.
-/// No other collection or subcollection may be introduced.
+/// The only subcollection is [faultPhotos]; no other one may be introduced.
 abstract final class FirestoreCollections {
   static const users = 'users';
   static const roles = 'roles';
@@ -16,6 +16,9 @@ abstract final class FirestoreCollections {
   static const spareParts = 'spare_parts';
   static const warehouses = 'warehouses';
   static const stockMovements = 'stock_movements';
+
+  /// Subcollection of [faultReports]: photos, kept apart so lists stay small.
+  static const faultPhotos = 'photos';
 
   static const all = <String>[
     users,

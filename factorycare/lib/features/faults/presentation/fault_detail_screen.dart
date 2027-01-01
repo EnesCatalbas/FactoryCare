@@ -6,6 +6,7 @@ import '../../../core/constants/spacing.dart';
 import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/fault_validation.dart';
 import '../models/fault_report.dart';
@@ -13,6 +14,7 @@ import '../providers/fault_providers.dart';
 import '../../work_orders/providers/work_order_providers.dart';
 import '../../work_orders/presentation/work_order_chips.dart';
 import 'fault_chips.dart';
+import 'fault_photos.dart';
 import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 15 — Fault Report Detail with Admin/Manager triage and the link to
@@ -182,7 +184,7 @@ class _ContentState extends ConsumerState<_Content> {
             label: const Text('Arıza listesi'),
           ),
         ),
-        Text(f.title, style: theme.textTheme.headlineSmall),
+        RecordHeader(type: RecordType.fault, title: f.title),
         const SizedBox(height: Spacing.sm),
         Wrap(
           spacing: Spacing.sm,
@@ -223,13 +225,24 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           ),
         ),
+        if (f.photoCount > 0) ...[
+          const SizedBox(height: Spacing.md),
+          FaultPhotoSection(
+            faultId: f.id,
+            count: f.photoCount,
+            canUpload:
+                f.reporterId == scope?.uid && f.status == FaultStatus.open,
+          ),
+          const SizedBox(height: Spacing.sm),
+        ],
         const SizedBox(height: Spacing.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.go('/machines/${f.machineId}'),
-            icon: const Icon(Icons.precision_manufacturing_outlined),
-            label: const Text('Makine detayı'),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: RecordLinkTile(
+            type: RecordType.machine,
+            label: 'Makine detayı',
+            onTap: () => context.go('/machines/${f.machineId}'),
           ),
         ),
         if (isStaff) ...[
@@ -340,6 +353,10 @@ class _LinkedWorkOrders extends ConsumerWidget {
                       Card(
                         margin: const EdgeInsets.only(bottom: Spacing.xs),
                         child: ListTile(
+                          leading: const RecordTypeIcon(
+                            RecordType.workOrder,
+                            size: 36,
+                          ),
                           title: Text(w.title),
                           subtitle: Text(
                             [

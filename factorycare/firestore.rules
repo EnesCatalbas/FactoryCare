@@ -3,7 +3,7 @@ rules_version = '2';
 // FactoryCare Firestore Security Rules (Spark-compatible, Auth + Firestore only).
 // Source of truth: docs/04-database-design.md, docs/06-authentication-authorization.md,
 // docs/08-business-rules.md. Default is deny; every collection below is one of the
-// 15 documented top-level collections.
+// 15 documented top-level collections, plus the fault photo subcollection.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -80,6 +80,25 @@ service cloud.firestore {
       return !(k in d) || d[k] == null || docExists(collection, d[k]);
     }
 
+    // A reference to a definition (factory, line, category, ...). It may stay as
+    // it is, but a new or changed one must point to an active definition. An
+    // inactive definition therefore gains no users, which makes deleting it safe.
+    function defRef(d, k, collection) {
+      return docExists(collection, d[k])
+        && ((resource != null && resource.data.get(k, null) == d[k])
+            || get(/databases/$(database)/documents/$(collection)/$(d[k])).data.isActive == true);
+    }
+
+    function optDefRef(d, k, collection) {
+      return !(k in d) || d[k] == null || defRef(d, k, collection);
+    }
+
+    // Definitions are deleted by an Admin after deactivation. Rules cannot query
+    // for records that still use one; the app checks that in the same transaction.
+    function definitionDeleteOk() {
+      return isAdmin() && resource.data.isActive == false;
+    }
+
     function isPriority(v) {
       return v in ['low', 'normal', 'high', 'critical'];
     }
@@ -122,8 +141,8 @@ service cloud.firestore {
         && d.roleId in roleIds()
         && d.status in ['active', 'inactive']
         && optString(d, 'departmentId') && optString(d, 'factoryId')
-        && optRef(d, 'departmentId', 'departments')
-        && optRef(d, 'factoryId', 'factories')
+        && optDefRef(d, 'departmentId', 'departments')
+        && optDefRef(d, 'factoryId', 'factories')
         && optString(d, 'phone') && optString(d, 'jobTitle')
         && updateStamps(d);
     }
@@ -201,7 +220,7 @@ service cloud.firestore {
 
     // ------------------------------------------- organization reference data
     // Readable by any active user (Operators need them to pick a machine);
-    // writable by Admin/Manager; never deleted (deactivate with isActive=false).
+    // writable by Admin/Manager; deleted only by an Admin, once inactive.
     function orgBaseOk(d) {
       return nonEmpty(d.name) && nonEmpty(d.code) && d.isActive is bool
         && optString(d, 'description');
@@ -225,7 +244,7 @@ service cloud.firestore {
                     && optString(request.resource.data, 'address')
                     && optString(request.resource.data, 'timezone')
                     && updateStamps(request.resource.data);
-      allow delete: if false;
+      allow delete: if definitionDeleteOk();
     }
 
     function departmentOk(d) {
@@ -233,7 +252,7 @@ service cloud.firestore {
                ['name', 'code', 'isActive', 'createdAt', 'updatedAt'],
                ['factoryId', 'description'])
         && orgBaseOk(d)
-        && optRef(d, 'factoryId', 'factories');
+        && optDefRef(d, 'factoryId', 'factories');
     }
 
     match /departments/{id} {
@@ -242,7 +261,7 @@ service cloud.firestore {
                     && createStamps(request.resource.data);
       allow update: if isStaff() && departmentOk(request.resource.data)
                     && updateStamps(request.resource.data);
-      allow delete: if false;
+      allow delete: if definitionDeleteOk();
     }
 
     function lineOk(d) {
@@ -250,8 +269,8 @@ service cloud.firestore {
                ['name', 'code', 'factoryId', 'isActive', 'createdAt', 'updatedAt'],
                ['departmentId', 'description'])
         && orgBaseOk(d)
-        && docExists('factories', d.factoryId)
-        && optRef(d, 'departmentId', 'departments');
+        && defRef(d, 'factoryId', 'factories')
+        && optDefRef(d, 'departmentId', 'departments');
     }
 
     match /production_lines/{id} {
@@ -260,7 +279,7 @@ service cloud.firestore {
                     && createStamps(request.resource.data);
       allow update: if isStaff() && lineOk(request.resource.data)
                     && updateStamps(request.resource.data);
-      allow delete: if false;
+      allow delete: if definitionDeleteOk();
     }
 
     function categoryOk(d) {
@@ -276,7 +295,7 @@ service cloud.firestore {
                     && createStamps(request.resource.data);
       allow update: if isStaff() && categoryOk(request.resource.data)
                     && updateStamps(request.resource.data);
-      allow delete: if false;
+      allow delete: if definitionDeleteOk();
     }
 
     // --------------------------------------------------------------- machines
@@ -292,8 +311,8 @@ service cloud.firestore {
                 'createdAt', 'updatedAt'],
                ['manufacturer', 'model', 'serialNumber', 'commissionedAt', 'notes'])
         && nonEmpty(d.name) && nonEmpty(d.code) && machineStatusOk(d.status)
-        && docExists('production_lines', d.productionLineId)
-        && docExists('machine_categories', d.categoryId)
+        && defRef(d, 'productionLineId', 'production_lines')
+        && defRef(d, 'categoryId', 'machine_categories')
         && optString(d, 'manufacturer') && optString(d, 'model')
         && optString(d, 'serialNumber') && optString(d, 'notes')
         && optTimestamp(d, 'commissionedAt');
@@ -309,12 +328,27 @@ service cloud.firestore {
     }
 
     // ----------------------------------------------------------- fault_reports
+    // Number of photos, left out when there are none.
+    function photoCountOk(d, k) {
+      return !(k in d) || (d[k] is int && d[k] >= 1 && d[k] <= 3);
+    }
+
+    // Work order whose Technician may see the photos: must come from this fault.
+    // It may be created in the same batch, hence getAfter.
+    function photoWorkOrderOk(faultId) {
+      return unchanged('photoWorkOrderId')
+        || (request.resource.data.photoWorkOrderId is string
+            && getAfter(/databases/$(database)/documents/work_orders/$(request.resource.data.photoWorkOrderId))
+                 .data.get('sourceFaultReportId', null) == faultId);
+    }
+
     function faultOk(d) {
       return keysAre(d,
                ['machineId', 'reporterId', 'title', 'description', 'priority',
                 'status', 'reportedAt', 'createdAt', 'updatedAt'],
                ['machineCodeSnapshot', 'machineNameSnapshot', 'closedAt',
-                'resolutionSummary'])
+                'resolutionSummary', 'photoCount', 'photoWorkOrderId'])
+        && photoCountOk(d, 'photoCount')
         && nonEmpty(d.title) && nonEmpty(d.description)
         && isPriority(d.priority)
         && d.status in ['open', 'triaged', 'in_progress', 'resolved', 'closed', 'cancelled']
@@ -359,12 +393,14 @@ service cloud.firestore {
                     && request.resource.data.reportedAt == request.time
                     && !('closedAt' in request.resource.data)
                     && !('resolutionSummary' in request.resource.data)
+                    && !('photoWorkOrderId' in request.resource.data)
                     && createStamps(request.resource.data);
 
       allow update: if isStaff()
                     && faultOk(request.resource.data)
                     && unchanged('reporterId') && unchanged('machineId')
-                    && unchanged('reportedAt')
+                    && unchanged('reportedAt') && unchanged('photoCount')
+                    && photoWorkOrderOk(id)
                     && faultTransitionOk(resource.data.status, request.resource.data.status)
                     && updateStamps(request.resource.data);
 
@@ -377,6 +413,33 @@ service cloud.firestore {
                     && request.resource.data.updatedAt == request.time;
 
       allow delete: if false; // use closed / cancelled
+
+      // Photos '1'..'3', at most photoCount of them, as small JPEG bytes (there
+      // is no Cloud Storage on Spark). Read one by one, never listed or changed.
+      match /photos/{slot} {
+        function fault() {
+          return get(/databases/$(database)/documents/fault_reports/$(id)).data;
+        }
+
+        allow get: if isActive()
+                   && (isStaff()
+                       || (isOperator() && fault().reporterId == request.auth.uid)
+                       || (isTechnician()
+                           && assignedToMe(fault().get('photoWorkOrderId', null))));
+
+        allow create: if (isOperator() || isStaff())
+                      && fault().reporterId == request.auth.uid
+                      && fault().status == 'open'
+                      && slot in ['1', '2', '3']
+                      && int(slot) <= fault().get('photoCount', 0)
+                      && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+                      && request.resource.data.data is bytes
+                      && request.resource.data.data.size() > 0
+                      && request.resource.data.data.size() <= 300 * 1024
+                      && request.resource.data.createdAt == request.time;
+
+        allow list, update, delete: if false;
+      }
     }
 
     // ------------------------------------------------------------- work_orders
@@ -410,7 +473,8 @@ service cloud.firestore {
                 'createdAt', 'updatedAt'],
                ['sourceFaultReportId', 'assignedTechnicianId', 'dueAt',
                 'machineCodeSnapshot', 'description', 'startedAt', 'completedAt',
-                'completionSummary'])
+                'completionSummary', 'faultPhotoCount'])
+        && photoCountOk(d, 'faultPhotoCount')
         && nonEmpty(d.title)
         && isPriority(d.priority)
         && d.status in ['open', 'assigned', 'in_progress', 'completed', 'cancelled']
@@ -582,7 +646,7 @@ service cloud.firestore {
         && d.reorderLevel is number && d.reorderLevel >= 0
         && d.isActive is bool
         && optString(d, 'description')
-        && optRef(d, 'warehouseId', 'warehouses');
+        && optDefRef(d, 'warehouseId', 'warehouses');
     }
 
     // The balance moves only together with a new ledger entry created in the
@@ -646,7 +710,7 @@ service cloud.firestore {
                     && nonEmpty(request.resource.data.name)
                     && nonEmpty(request.resource.data.code)
                     && request.resource.data.isActive is bool
-                    && optRef(request.resource.data, 'factoryId', 'factories')
+                    && optDefRef(request.resource.data, 'factoryId', 'factories')
                     && optString(request.resource.data, 'location')
                     && createStamps(request.resource.data);
       allow update: if isStaff()
@@ -656,10 +720,10 @@ service cloud.firestore {
                     && nonEmpty(request.resource.data.name)
                     && nonEmpty(request.resource.data.code)
                     && request.resource.data.isActive is bool
-                    && optRef(request.resource.data, 'factoryId', 'factories')
+                    && optDefRef(request.resource.data, 'factoryId', 'factories')
                     && optString(request.resource.data, 'location')
                     && updateStamps(request.resource.data);
-      allow delete: if false;
+      allow delete: if definitionDeleteOk();
     }
 
     function movementOk(d, id) {
@@ -672,7 +736,7 @@ service cloud.firestore {
         && d.performedById == request.auth.uid
         && d.occurredAt is timestamp
         && docExists('spare_parts', d.sparePartId)
-        && docExists('warehouses', d.warehouseId)
+        && defRef(d, 'warehouseId', 'warehouses')
         && optString(d, 'workOrderId') && optString(d, 'maintenanceRecordId')
         && optString(d, 'note')
         // The ledger entry must be written together with the part's new balance.

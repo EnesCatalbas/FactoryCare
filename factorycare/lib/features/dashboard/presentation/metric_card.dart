@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/spacing.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/widgets/record_type.dart';
 import '../models/dashboard_metric.dart';
 import '../../../app/app_theme.dart';
 
@@ -64,7 +65,7 @@ class MetricCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(metric.icon, color: alert ?? theme.colorScheme.primary),
+                  RecordTypeIcon(metric.type, size: 32, icon: metric.icon),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(

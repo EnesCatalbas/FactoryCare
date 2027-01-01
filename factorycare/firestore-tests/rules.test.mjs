@@ -8,7 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer, orderBy, limit, writeBatch,
+  query, where, serverTimestamp, Timestamp, deleteField, getCountFromServer, orderBy, limit, writeBatch, Bytes,
 } from 'firebase/firestore';
 
 let env;
@@ -237,6 +237,48 @@ test('reference data: staff create, others denied, line needs an existing factor
   await assertFails(setDoc(doc(as('mgr1'), 'production_lines/l3'), { ...base, factoryId: 'nope' }));
   await assertFails(deleteDoc(doc(as('admin1'), 'factories/f1')));
   await assertSucceeds(getDoc(doc(as('op1'), 'production_lines/l1')));
+});
+
+const definitions = ['factories/f1', 'departments/d1', 'production_lines/l1', 'machine_categories/c1', 'warehouses/w1'];
+const seedDefinition = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data, { merge: true }));
+const definition = (over = {}) => ({ name: 'X', code: 'X1', isActive: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now(), ...over });
+
+test('definitions: only an Admin deletes one, and only after deactivation (FR-MACHINE-002)', async () => {
+  await seedDefinition('departments/d1', definition());
+  for (const path of definitions) {
+    await assertFails(deleteDoc(doc(as('admin1'), path)));                                         // still active
+    await assertSucceeds(updateDoc(doc(as('mgr1'), path), { isActive: false, updatedAt: ts() }));
+    for (const uid of ['mgr1', 'tech1', 'op1', 'off1']) await assertFails(deleteDoc(doc(as(uid), path)));
+    await assertFails(deleteDoc(doc(anon(), path)));
+  }
+  for (const path of definitions) await assertSucceeds(deleteDoc(doc(as('admin1'), path)));
+});
+
+test('definitions: staff edit them; technicians and operators cannot (FR-MACHINE-002)', async () => {
+  await seedDefinition('departments/d1', definition());
+  for (const path of definitions) {
+    await assertSucceeds(updateDoc(doc(as('mgr1'), path), { name: 'Yeni ad', code: 'YENI', updatedAt: ts() }));
+    await assertFails(updateDoc(doc(as('mgr1'), path), { name: '', updatedAt: ts() }));
+    await assertFails(updateDoc(doc(as('tech1'), path), { name: 'Y', updatedAt: ts() }));
+    await assertFails(updateDoc(doc(as('op1'), path), { name: 'Y', updatedAt: ts() }));
+  }
+});
+
+test('definitions: an inactive one keeps its users but gains no new ones (FR-MACHINE-002)', async () => {
+  const mgr = as('mgr1');
+  await seedDefinition('departments/d1', definition());
+  await seedDefinition('machine_categories/c2', definition());
+  await seedDefinition('spare_parts/p1', { warehouseId: 'w1' });
+  for (const path of definitions) await seedDefinition(path, { isActive: false });
+  const m = { name: 'New', code: 'M2', productionLineId: 'l1', categoryId: 'c2', status: 'operational', createdAt: ts(), updatedAt: ts() };
+  await assertFails(setDoc(doc(mgr, 'machines/m2'), m));
+  await assertFails(setDoc(doc(mgr, 'production_lines/l2'), definition({ factoryId: 'f1', createdAt: ts(), updatedAt: ts() })));
+  await assertFails(setDoc(doc(mgr, 'warehouses/w2'), definition({ factoryId: 'f1', createdAt: ts(), updatedAt: ts() })));
+  await assertFails(updateDoc(doc(as('admin1'), 'users/op1'), { departmentId: 'd1', updatedAt: ts() }));
+  await assertFails(stockOp(mgr, { type: 'in', quantity: 1, balanceAfter: 6, uid: 'mgr1', over: { workOrderId: undefined } }));
+  // Records that already use it stay editable.
+  await assertSucceeds(updateDoc(doc(mgr, 'machines/m1'), { name: 'Renamed', updatedAt: ts() }));
+  await assertSucceeds(updateDoc(doc(mgr, 'spare_parts/p1'), { reorderLevel: 3, updatedAt: ts() }));
 });
 
 // ------------------------------------------------------------ faults
@@ -667,4 +709,74 @@ test('report queries: scoped count and list per role, unscoped denied (P12)', as
   await denied('op1', 'maintenance_records', 'performedAt');
   await denied('op1', 'maintenance_plans', 'nextDueAt');
   await denied('off1', 'fault_reports', 'reportedAt', { owner: 'reporterId' });
+});
+
+// ------------------------------------------------------------ fault photos
+const photo = (size = 1000, extra = {}) => ({ data: Bytes.fromUint8Array(new Uint8Array(size)), createdAt: ts(), ...extra });
+const photoRef = (uid, slot, fault = 'fr1') => doc(as(uid), `fault_reports/${fault}/photos/${slot}`);
+const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), path), data));
+
+test('fault photos: the reporter adds up to photoCount small photos while the fault is open', async () => {
+  // No photoCount on the fault: nothing may be added.
+  await assertFails(setDoc(photoRef('op1', '1'), photo()));
+  await seed('fault_reports/fr1', { photoCount: 2 });
+  await assertSucceeds(setDoc(photoRef('op1', '1'), photo(300 * 1024)));
+  await assertFails(setDoc(photoRef('op1', '2'), photo(300 * 1024 + 1)));  // too big
+  await assertFails(setDoc(photoRef('op1', '2'), photo(0)));
+  await assertFails(setDoc(photoRef('op1', '2'), { data: 'text', createdAt: ts() }));
+  await assertFails(setDoc(photoRef('op1', '2'), photo(10, { note: 'x' })));
+  await assertFails(setDoc(photoRef('op1', '2'), { ...photo(), createdAt: Timestamp.fromMillis(0) }));
+  await assertFails(setDoc(photoRef('op1', '3'), photo()));                // above photoCount
+  for (const slot of ['0', 'x', '02']) await assertFails(setDoc(photoRef('op1', slot), photo()));
+  for (const uid of ['op2', 'mgr1', 'tech1', 'off1']) await assertFails(setDoc(photoRef(uid, '2'), photo()));
+  await assertFails(setDoc(doc(anon(), 'fault_reports/fr1/photos/2'), photo()));
+  // Photos are never replaced or removed.
+  await assertFails(setDoc(photoRef('op1', '1'), photo()));
+  await assertFails(deleteDoc(photoRef('admin1', '1')));
+  await seed('fault_reports/fr1', { status: 'triaged' });
+  await assertFails(setDoc(photoRef('op1', '2'), photo()));
+});
+
+test('fault photos: read by the reporter, staff and the technician of the linked order only', async () => {
+  await seed('fault_reports/fr1', { photoCount: 1 });
+  await assertSucceeds(setDoc(photoRef('op1', '1'), photo()));
+  for (const uid of ['op1', 'mgr1', 'admin1']) {
+    await assertSucceeds(getDoc(photoRef(uid, '1')));
+    await assertFails(getDocs(collection(as(uid), 'fault_reports/fr1/photos')));
+  }
+  await assertFails(getDoc(photoRef('tech1', '1'))); // not linked yet
+  await assertSucceeds(updateDoc(doc(as('mgr1'), 'fault_reports/fr1'), { photoWorkOrderId: 'wo1', updatedAt: ts() }));
+  await assertSucceeds(getDoc(photoRef('tech1', '1')));
+  for (const uid of ['tech2', 'op2', 'off1']) await assertFails(getDoc(photoRef(uid, '1')));
+  // The new assignee gains access and the old one loses it.
+  await seed('work_orders/wo1', { assignedTechnicianId: 'tech2' });
+  await assertSucceeds(getDoc(photoRef('tech2', '1')));
+  await assertFails(getDoc(photoRef('tech1', '1')));
+});
+
+test('fault photo fields: count is fixed at creation, the order link is staff-only and must match', async () => {
+  const fault = (extra) => ({ machineId: 'm1', reporterId: 'op1', title: 'T', description: 'D', priority: 'normal', status: 'open', reportedAt: ts(), createdAt: ts(), updatedAt: ts(), ...extra });
+  const faults = collection(as('op1'), 'fault_reports');
+  await assertSucceeds(addDoc(faults, fault({ photoCount: 3 })));
+  for (const photoCount of [0, 4, 1.5, '1']) await assertFails(addDoc(faults, fault({ photoCount })));
+  await assertFails(addDoc(faults, fault({ photoWorkOrderId: 'wo1' })));
+  await assertFails(updateDoc(doc(as('op1'), 'fault_reports/fr1'), { photoCount: 1, updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('op1'), 'fault_reports/fr1'), { photoWorkOrderId: 'wo1', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('mgr1'), 'fault_reports/fr1'), { photoCount: 1, updatedAt: ts() }));
+  await seed('work_orders/wo1', { sourceFaultReportId: null });
+  await assertFails(updateDoc(doc(as('mgr1'), 'fault_reports/fr1'), { photoWorkOrderId: 'wo1', updatedAt: ts() }));
+
+  // The app creates the order and links it in one batch.
+  const db = as('mgr1');
+  const link = (order, uid = db) => {
+    const b = writeBatch(uid);
+    b.set(doc(uid, 'work_orders/wo9'), { title: 'W', machineId: 'm1', sourceFaultReportId: 'fr1', assignedTechnicianId: 'tech1', createdById: 'mgr1', priority: 'normal', status: 'assigned', faultPhotoCount: 2, createdAt: ts(), updatedAt: ts(), ...order });
+    b.update(doc(uid, 'fault_reports/fr1'), { photoWorkOrderId: 'wo9', updatedAt: ts() });
+    return b.commit();
+  };
+  await assertFails(link({ faultPhotoCount: 9 }));
+  await assertSucceeds(link({}));
+  // Triage keeps working on a linked fault.
+  await assertSucceeds(updateDoc(doc(db, 'fault_reports/fr1'), { status: 'triaged', updatedAt: ts() }));
+  await assertFails(updateDoc(doc(as('tech1'), 'work_orders/wo9'), { faultPhotoCount: 1, updatedAt: ts() }));
 });

@@ -6,6 +6,7 @@ import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/record_card.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
 import '../../faults/presentation/fault_chips.dart';
@@ -132,7 +133,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     children: [
                       for (final s in sections)
                         ChoiceChip(
-                          avatar: Icon(s.icon, size: 18),
+                          avatar: Icon(
+                            s.type.icon,
+                            size: 18,
+                            color: s.type.color,
+                          ),
                           showCheckmark: false,
                           label: Text(s.label),
                           selected: s == f.section,
@@ -335,18 +340,21 @@ class _RecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (
+      RecordType? type,
       String title,
       List<String> details,
       List<Widget> chips,
       String route,
     ) = switch (record) {
       final FaultReport r => (
+        RecordType.fault,
         r.title,
         [r.machineLabel, if (r.reportedAt != null) formatStamp(r.reportedAt!)],
         [FaultStatusChip(r.status), FaultPriorityChip(r.priority)],
         '/faults/${r.id}',
       ),
       final WorkOrder r => (
+        RecordType.workOrder,
         r.title,
         [
           ?r.machineCodeSnapshot,
@@ -358,6 +366,7 @@ class _RecordTile extends StatelessWidget {
       // Records have no screen of their own; open the work order they belong
       // to, or the machine for standalone maintenance.
       final MaintenanceRecord r => (
+        RecordType.maintenanceRecord,
         r.summary,
         [?r.machineCodeSnapshot, formatStamp(r.performedAt)],
         const <Widget>[],
@@ -366,22 +375,25 @@ class _RecordTile extends StatelessWidget {
             : '/machines/${r.machineId}',
       ),
       final MaintenancePlan r => (
+        RecordType.maintenancePlan,
         r.name,
         ['Sonraki bakım: ${formatDay(r.nextDueAt)}'],
         [PlanStatusChip(r.status)],
         '/maintenance-plans/${r.id}',
       ),
       final Machine r => (
+        RecordType.machine,
         r.name,
         [r.code],
         [MachineStatusChip(r.status)],
         '/machines/${r.id}',
       ),
-      _ => ('', const <String>[], const <Widget>[], '/reports'),
+      _ => (null, '', const <String>[], const <Widget>[], '/reports'),
     };
     return RecordCard(
+      type: type,
       title: title,
-      lines: [details.join(' • ')],
+      lines: [RecordLine(details.join(' • '))],
       badges: chips,
       // push: Back returns to the report with its filters.
       onTap: () => context.push(route),

@@ -2,6 +2,7 @@ import 'package:factorycare/core/errors/app_exception.dart';
 import 'package:factorycare/core/navigation/app_destinations.dart';
 import 'package:factorycare/features/machines/data/machine_validation.dart';
 import 'package:factorycare/features/machines/models/machine.dart';
+import 'package:factorycare/features/machines/models/reference_item.dart';
 import 'package:factorycare/shared/firebase/firestore_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -230,6 +231,43 @@ void main() {
   });
 
   group('detail', () {
+    testWidgets('location path shows the department when the line has one', (
+      tester,
+    ) async {
+      final catalog = ReferenceCatalog(
+        factories: [refItem(ReferenceKind.factory, 'f1', name: 'Fabrika 1')],
+        departments: [
+          refItem(ReferenceKind.department, 'd1', name: 'İplikhane'),
+        ],
+        lines: const [
+          ReferenceItem(
+            id: 'l1',
+            kind: ReferenceKind.productionLine,
+            name: 'Hat 1',
+            code: 'H1',
+            isActive: true,
+            factoryId: 'f1',
+            departmentId: 'd1',
+          ),
+        ],
+      );
+      await pumpApp(
+        tester,
+        signedInAs(RoleIds.operator),
+        machines: FakeMachineRepository(
+          machines: [sampleMachine('1')],
+          refs: FakeReferenceRepository(catalog: catalog),
+        ),
+      );
+      await goTo(tester, '/machines/1');
+      final x = [
+        for (final t in ['Fabrika 1', 'İplikhane', 'Hat 1'])
+          tester.getTopLeft(find.text(t)).dx,
+      ];
+      expect(x, orderedEquals([...x]..sort()));
+      expect(find.text('Bölüm'), findsOneWidget);
+    });
+
     testWidgets('operator sees history links but no management buttons', (
       tester,
     ) async {

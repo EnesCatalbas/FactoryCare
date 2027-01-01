@@ -16,6 +16,7 @@ WorkOrder sampleOrder(
   FaultPriority priority = FaultPriority.normal,
   DateTime? dueAt,
   String? summary,
+  int faultPhotoCount = 0,
 }) => WorkOrder(
   id: id,
   title: title,
@@ -30,6 +31,7 @@ WorkOrder sampleOrder(
   description: 'Conta kontrol edilecek.',
   createdAt: DateTime(2026, 1, 5),
   completionSummary: summary,
+  faultPhotoCount: faultPhotoCount,
 );
 
 /// In-memory repository applying the same scope, validation and status flow.
@@ -97,6 +99,7 @@ class FakeWorkOrderRepository implements WorkOrderRepository {
     completedAt: completedAt ?? o.completedAt,
     completionSummary: summary ?? o.completionSummary,
     createdAt: o.createdAt,
+    faultPhotoCount: o.faultPhotoCount,
   );
 
   void _expect(WorkOrder cur, WorkOrderStatus expected) {

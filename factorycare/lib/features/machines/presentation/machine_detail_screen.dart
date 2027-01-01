@@ -7,6 +7,7 @@ import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/navigation/app_destinations.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../models/machine.dart';
@@ -121,30 +122,31 @@ class _ContentState extends ConsumerState<_Content> {
 
     final line = catalog?.line(m.productionLineId);
     final factory = catalog?.factory(line?.factoryId);
+    final department = catalog?.department(line?.departmentId);
     final category = catalog?.category(m.categoryId);
     String refText(String? v, bool loaded) =>
         v ?? (loaded ? 'Kayıt bulunamadı' : 'Alınamadı');
     final loaded = catalog != null;
 
     final links =
-        <({IconData icon, String label, String route})>[
+        <({RecordType type, String label, String route})>[
               (
-                icon: Icons.report_problem_outlined,
+                type: RecordType.fault,
                 label: 'Arıza bildirimleri',
                 route: '/faults?machineId=${m.id}',
               ),
               (
-                icon: Icons.assignment_outlined,
+                type: RecordType.workOrder,
                 label: 'İş emirleri',
                 route: '/work-orders?machineId=${m.id}',
               ),
               (
-                icon: Icons.event_repeat_outlined,
+                type: RecordType.maintenancePlan,
                 label: 'Bakım planları',
                 route: '/maintenance-plans?machineId=${m.id}',
               ),
               (
-                icon: Icons.history,
+                type: RecordType.maintenanceRecord,
                 label: 'Bakım geçmişi',
                 route: '/maintenance-plans/records?machineId=${m.id}',
               ),
@@ -181,7 +183,7 @@ class _ContentState extends ConsumerState<_Content> {
             label: const Text('Makine listesi'),
           ),
         ),
-        Text(m.name, style: theme.textTheme.headlineSmall),
+        RecordHeader(type: RecordType.machine, title: m.name),
         const SizedBox(height: Spacing.xs),
         Wrap(
           spacing: Spacing.sm,
@@ -197,14 +199,22 @@ class _ContentState extends ConsumerState<_Content> {
             padding: EdgeInsets.only(bottom: Spacing.sm),
             child: WarningBanner('Fabrika, hat ve kategori adları alınamadı.'),
           ),
+        _LocationCard(
+          steps: [
+            (kind: 'Fabrika', name: refText(factory?.name, loaded)),
+            // Optional on a line, so it is left out when there is none.
+            if (line?.departmentId != null)
+              (kind: 'Bölüm', name: refText(department?.name, loaded)),
+            (kind: 'Üretim hattı', name: refText(line?.name, loaded)),
+          ],
+        ),
+        const SizedBox(height: Spacing.sm),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(Spacing.md),
             child: Column(
               children: [
-                row('Fabrika', refText(factory?.name, loaded)),
-                row('Üretim hattı', refText(line?.name, loaded)),
                 row('Kategori', refText(category?.name, loaded)),
                 row('Üretici', m.manufacturer),
                 row('Model', m.model),
@@ -259,19 +269,67 @@ class _ContentState extends ConsumerState<_Content> {
         else
           Card(
             margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (final l in links)
-                  ListTile(
-                    leading: Icon(l.icon),
-                    title: Text(l.label),
-                    trailing: const Icon(Icons.chevron_right),
+                  RecordLinkTile(
+                    type: l.type,
+                    label: l.label,
                     onTap: () => context.go(l.route),
                   ),
               ],
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Where the machine stands, as a path through the factory. Flat and gray: a
+/// place, not a record to open.
+class _LocationCard extends StatelessWidget {
+  const _LocationCard({required this.steps});
+  final List<({String kind, String name})> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(Spacing.md),
+      decoration: BoxDecoration(
+        color: RecordType.location.container,
+        borderRadius: BorderRadius.circular(Radii.card),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(RecordType.location.icon, color: RecordType.location.color),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Wrap(
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                for (final (i, s) in steps.indexed) ...[
+                  if (i > 0)
+                    ExcludeSemantics(
+                      child: Text('›', style: theme.textTheme.titleMedium),
+                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.kind, style: theme.textTheme.bodySmall),
+                      Text(s.name, style: theme.textTheme.titleSmall),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

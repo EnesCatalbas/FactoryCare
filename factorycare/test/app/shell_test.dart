@@ -68,6 +68,7 @@ void main() {
       await pumpApp(tester, signedInAs('maintenance_manager'));
       await openDrawer(tester);
       expect(inDrawer('Raporlar'), findsOneWidget);
+      expect(inDrawer('Tanımlar'), findsOneWidget);
       expect(inDrawer('Kullanıcılar'), findsNothing);
       expect(inDrawer('Roller ve İzinler'), findsNothing);
     });
@@ -77,7 +78,11 @@ void main() {
       (tester) async {
         await pumpApp(tester, signedInAs('admin'));
         await openDrawer(tester);
+        expect(inDrawer('Tanımlar'), findsOneWidget);
         expect(inDrawer('Kullanıcılar'), findsOneWidget);
+        // The last admin entries need a short scroll on a small screen.
+        await tester.drag(find.byType(Drawer), const Offset(0, -200));
+        await tester.pumpAndSettle();
         expect(inDrawer('Roller ve İzinler'), findsOneWidget);
 
         await tester.tap(inDrawer('Kullanıcılar'));

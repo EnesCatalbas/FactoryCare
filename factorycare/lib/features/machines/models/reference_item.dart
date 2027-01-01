@@ -1,9 +1,12 @@
-/// The organizational catalogs a machine depends on (docs/04-database-design.md).
+/// The definition catalogs other records refer to (docs/04-database-design.md).
 enum ReferenceKind {
   factory('factories', 'Fabrika'),
   department('departments', 'Bölüm'),
   productionLine('production_lines', 'Üretim hattı'),
-  machineCategory('machine_categories', 'Makine kategorisi');
+  machineCategory('machine_categories', 'Makine kategorisi'),
+
+  /// Not part of [ReferenceCatalog]: Operators may not read warehouses.
+  warehouse('warehouses', 'Depo');
 
   const ReferenceKind(this.collection, this.label);
   final String collection;
@@ -19,6 +22,7 @@ class ReferenceItem {
     required this.isActive,
     this.factoryId,
     this.departmentId,
+    this.location,
   });
 
   final String id;
@@ -32,6 +36,9 @@ class ReferenceItem {
 
   /// Optional department of a production line.
   final String? departmentId;
+
+  /// Optional place of a warehouse.
+  final String? location;
 
   static ReferenceItem? tryParse(
     ReferenceKind kind,
@@ -53,13 +60,14 @@ class ReferenceItem {
       departmentId: d['departmentId'] is String
           ? d['departmentId'] as String
           : null,
+      location: d['location'] is String ? d['location'] as String : null,
     );
   }
 
   String get display => '$name ($code)';
 }
 
-/// Fields for creating a reference record (always created active).
+/// Fields for creating (always active) or editing a definition.
 class ReferenceInput {
   const ReferenceInput({
     required this.kind,
@@ -67,6 +75,7 @@ class ReferenceInput {
     required this.code,
     this.factoryId,
     this.departmentId,
+    this.location,
   });
 
   final ReferenceKind kind;
@@ -74,6 +83,7 @@ class ReferenceInput {
   final String code;
   final String? factoryId;
   final String? departmentId;
+  final String? location;
 }
 
 /// All catalogs, loaded once and cached; lookups never fail (unknown ids give null).

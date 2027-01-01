@@ -6,7 +6,9 @@ import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../models/fault_report.dart';
 import '../providers/fault_providers.dart';
@@ -234,15 +236,19 @@ class _FaultTile extends StatelessWidget {
         ? null
         : formatRelative(fault.reportedAt!);
     return RecordCard(
+      type: RecordType.fault,
+      caption: date,
       title: fault.title,
-      lines: [
-        [fault.machineLabel, ?date].join(' • '),
-      ],
+      lines: [RecordLine(fault.machineLabel, icon: RecordType.machine.icon)],
       badges: [
-        FaultStatusChip(fault.status),
         FaultPriorityChip(fault.priority),
+        FaultStatusChip(fault.status),
+        if (fault.photoCount > 0)
+          StatusBadge(
+            icon: Icons.photo_outlined,
+            label: '${fault.photoCount} fotoğraf',
+          ),
       ],
-      accent: faultPriorityColor(context, fault.priority),
       onTap: onTap,
     );
   }

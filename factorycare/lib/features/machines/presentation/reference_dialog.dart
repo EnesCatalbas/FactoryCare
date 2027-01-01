@@ -7,20 +7,23 @@ import '../../../core/widgets/feedback_widgets.dart';
 import '../models/reference_item.dart';
 import '../providers/machine_providers.dart';
 
-/// Minimal reference-data setup: creates a factory, department, production
-/// line or machine category. Returns the created item (or null if cancelled).
-/// The catalog is reloaded before returning, so the new item is selectable.
+/// Creates a definition, or edits [item]. Returns the saved item (or null if
+/// cancelled). The catalog is reloaded before returning, so it is selectable.
 Future<ReferenceItem?> showReferenceDialog(
   BuildContext context,
-  ReferenceKind kind,
-) => showDialog<ReferenceItem>(
+  ReferenceKind kind, {
+  ReferenceItem? item,
+}) => showDialog<ReferenceItem>(
   context: context,
-  builder: (_) => ReferenceDialog(kind: kind),
+  builder: (_) => ReferenceDialog(kind: kind, item: item),
 );
 
 class ReferenceDialog extends ConsumerStatefulWidget {
-  const ReferenceDialog({super.key, required this.kind});
+  const ReferenceDialog({super.key, required this.kind, this.item});
   final ReferenceKind kind;
+
+  /// The record to edit; null creates a new one.
+  final ReferenceItem? item;
 
   @override
   ConsumerState<ReferenceDialog> createState() => _ReferenceDialogState();
@@ -28,10 +31,11 @@ class ReferenceDialog extends ConsumerStatefulWidget {
 
 class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _code = TextEditingController();
-  String? _factoryId;
-  String? _departmentId;
+  late final _name = TextEditingController(text: widget.item?.name);
+  late final _code = TextEditingController(text: widget.item?.code);
+  late final _location = TextEditingController(text: widget.item?.location);
+  late String? _factoryId = widget.item?.factoryId;
+  late String? _departmentId = widget.item?.departmentId;
   bool _busy = false;
   String? _error;
   Map<String, String> _server = {};
@@ -40,6 +44,7 @@ class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
   void dispose() {
     _name.dispose();
     _code.dispose();
+    _location.dispose();
     super.dispose();
   }
 
@@ -61,17 +66,23 @@ class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
       _error = null;
     });
     try {
-      final item = await ref
-          .read(referenceRepositoryProvider)
-          .create(
-            ReferenceInput(
-              kind: widget.kind,
-              name: _name.text,
-              code: _code.text,
-              factoryId: _factoryId,
-              departmentId: _departmentId,
-            ),
-          );
+      final repo = ref.read(referenceRepositoryProvider);
+      final input = ReferenceInput(
+        kind: widget.kind,
+        name: _name.text,
+        code: _code.text,
+        factoryId: _factoryId,
+        departmentId: _departmentId,
+        location: _location.text,
+      );
+      final edited = widget.item;
+      final ReferenceItem item;
+      if (edited == null) {
+        item = await repo.create(input);
+      } else {
+        await repo.update(edited.id, input);
+        item = edited;
+      }
       ref.invalidate(referenceCatalogProvider);
       try {
         await ref.read(referenceCatalogProvider.future);
@@ -81,7 +92,7 @@ class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
       if (mounted) Navigator.of(context).pop(item);
     } on ValidationException catch (e) {
       if (mounted) {
-        setState(() => _server = e.fieldErrors);
+        setState(() => _server = {...e.fieldErrors});
         _formKey.currentState!.validate();
       }
     } on AppException catch (e) {
@@ -96,16 +107,20 @@ class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
     final kind = widget.kind;
     final catalog = ref.watch(referenceCatalogProvider).value;
     final factories = (catalog?.factories ?? const <ReferenceItem>[])
-        .where((f) => f.isActive)
+        .where((f) => f.isActive || f.id == widget.item?.factoryId)
         .toList();
     final departments = (catalog?.departments ?? const <ReferenceItem>[])
-        .where((d) => d.isActive)
+        .where((d) => d.isActive || d.id == widget.item?.departmentId)
         .toList();
     final isLine = kind == ReferenceKind.productionLine;
     final isDepartment = kind == ReferenceKind.department;
 
     return AlertDialog(
-      title: Text('Yeni ${kind.label.toLowerCase()}'),
+      title: Text(
+        widget.item == null
+            ? 'Yeni ${kind.label.toLowerCase()}'
+            : '${kind.label} düzenle',
+      ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -137,6 +152,15 @@ class _ReferenceDialogState extends ConsumerState<ReferenceDialog> {
                 ),
                 onChanged: (_) => _server.remove('code'),
               ),
+              if (kind == ReferenceKind.warehouse) ...[
+                const SizedBox(height: Spacing.sm),
+                TextFormField(
+                  controller: _location,
+                  decoration: const InputDecoration(
+                    labelText: 'Konum (isteğe bağlı)',
+                  ),
+                ),
+              ],
               if (isLine || isDepartment) ...[
                 const SizedBox(height: Spacing.sm),
                 DropdownButtonFormField<String?>(

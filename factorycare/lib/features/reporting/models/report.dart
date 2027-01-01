@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/record_type.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../../faults/models/fault_report.dart';
 import '../../machines/models/machine.dart';
@@ -14,35 +15,35 @@ enum ReportSection {
   faults(
     'faults',
     'Arızalar',
-    Icons.report_problem_outlined,
+    RecordType.fault,
     FirestoreCollections.faultReports,
     'reportedAt',
   ),
   workOrders(
     'work-orders',
     'İş emirleri',
-    Icons.assignment_outlined,
+    RecordType.workOrder,
     FirestoreCollections.workOrders,
     'createdAt',
   ),
   maintenance(
     'maintenance',
     'Tamamlanan bakım',
-    Icons.build_circle_outlined,
+    RecordType.maintenanceRecord,
     FirestoreCollections.maintenanceRecords,
     'performedAt',
   ),
   plans(
     'plans',
     'Bakım planları',
-    Icons.event_repeat_outlined,
+    RecordType.maintenancePlan,
     FirestoreCollections.maintenancePlans,
     'nextDueAt',
   ),
   machines(
     'machines',
     'Makineler',
-    Icons.precision_manufacturing_outlined,
+    RecordType.machine,
     FirestoreCollections.machines,
     null,
   );
@@ -50,7 +51,7 @@ enum ReportSection {
   const ReportSection(
     this.value,
     this.label,
-    this.icon,
+    this.type,
     this.collection,
     this.dateField,
   );
@@ -58,7 +59,7 @@ enum ReportSection {
   /// Key used in the `section` query parameter.
   final String value;
   final String label;
-  final IconData icon;
+  final RecordType type;
   final String collection;
 
   /// Field the period applies to; null when the report shows the current state.

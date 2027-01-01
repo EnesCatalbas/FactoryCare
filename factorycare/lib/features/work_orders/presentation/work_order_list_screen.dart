@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/record_type.dart';
+import '../../../core/widgets/detail_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
 import '../../faults/presentation/fault_chips.dart';
@@ -49,6 +51,10 @@ class _WorkOrderListScreenState extends ConsumerState<WorkOrderListScreen> {
     final scope = ref.watch(workOrderScopeProvider);
     final f = state.filters;
     final isStaff = scope?.isStaff ?? false;
+    // Only staff may read other users; a Technician's list is all their own.
+    final technicians = isStaff
+        ? ref.watch(activeTechniciansProvider).value
+        : null;
 
     Widget body;
     if (scope != null && !scope.canList) {
@@ -96,6 +102,7 @@ class _WorkOrderListScreenState extends ConsumerState<WorkOrderListScreen> {
               ? _footer(state)
               : _Tile(
                   order: state.items[i],
+                  assignee: _assignee(state.items[i], isStaff, technicians),
                   onTap: () => context.go('/work-orders/${state.items[i].id}'),
                 ),
         ),
@@ -223,9 +230,30 @@ class _WorkOrderListScreenState extends ConsumerState<WorkOrderListScreen> {
   }
 }
 
+/// Who does the work, in words; the name is left out while it is unknown.
+String _assignee(
+  WorkOrder order,
+  bool isStaff,
+  List<TechnicianOption>? technicians,
+) {
+  final id = order.assignedTechnicianId;
+  if (id == null) return 'Atanmadı';
+  if (!isStaff) return 'Size atandı';
+  if (technicians == null) return 'Teknisyen atandı';
+  for (final t in technicians) {
+    if (t.uid == id) return t.displayName;
+  }
+  return 'Teknisyen (artık aktif değil)';
+}
+
 class _Tile extends StatelessWidget {
-  const _Tile({required this.order, required this.onTap});
+  const _Tile({
+    required this.order,
+    required this.assignee,
+    required this.onTap,
+  });
   final WorkOrder order;
+  final String assignee;
   final VoidCallback onTap;
 
   @override
@@ -234,13 +262,23 @@ class _Tile extends StatelessWidget {
         ? null
         : 'Termin: ${formatDateTime(order.dueAt!).substring(0, 10)}';
     return RecordCard(
+      type: RecordType.workOrder,
+      caption: '${order.priority.label} öncelik',
       title: order.title,
       lines: [
-        [?order.machineCodeSnapshot, ?due].join(' • '),
+        if (order.machineCodeSnapshot != null)
+          RecordLine(order.machineCodeSnapshot!, icon: RecordType.machine.icon),
+        RecordLine(assignee, icon: Icons.person_outline),
+        if (due != null) RecordLine(due, icon: Icons.calendar_today_outlined),
       ],
+      progress: order.status == WorkOrderStatus.cancelled
+          ? null
+          : StageBar(
+              count: WorkOrderStatus.lifecycle.length,
+              current: WorkOrderStatus.lifecycle.indexOf(order.status),
+            ),
       badges: [
         WorkOrderStatusChip(order.status),
-        FaultPriorityChip(order.priority),
         if (order.isOverdue)
           StatusBadge(
             icon: Icons.schedule,
@@ -248,7 +286,6 @@ class _Tile extends StatelessWidget {
             color: Theme.of(context).colorScheme.error,
           ),
       ],
-      accent: faultPriorityColor(context, order.priority),
       onTap: onTap,
     );
   }

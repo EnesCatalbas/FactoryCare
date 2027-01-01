@@ -23,7 +23,7 @@ No photos, files, push notification, IoT, Cloud Storage or extra collection. Rep
 - **AC-7.2** An Operator cannot read reports of others. Test: `fault_test.dart` — "permission denied on a foreign report"; `rules.test.mjs` — "operator reads only own faults"
 - **AC-7.3** A Manager sees all reports and triages them; resolving needs a summary. Test: `fault_test.dart` — "manager triages open to triaged and changes priority", "resolving requires a summary"; `rules.test.mjs` — "fault triage: transitions, summary requirement"
 - **AC-7.4** A Manager can continue to the work order with the fault as source. Test: `fault_test.dart` — "manager navigates to the work-order flow with the fault as source"
-- **AC-7.5** Double taps submit once and no attachment is offered. Test: `fault_test.dart` — "double tap submits once", "no file or image field is offered"
+- **AC-7.5** Double taps submit once. Photos were out of scope here; they were added later in P18 (FR-FAULT-002). Test: `fault_test.dart` — "double tap submits once"
 
 ## Outputs
 `lib/features/faults/`, `test/features/faults/fault_test.dart`.
