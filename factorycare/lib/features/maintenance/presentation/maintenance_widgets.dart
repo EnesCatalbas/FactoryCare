@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
@@ -19,15 +20,9 @@ class PlanStatusChip extends StatelessWidget {
     final color = switch (status) {
       PlanStatus.active => colors.success,
       PlanStatus.paused => colors.warning,
-      PlanStatus.retired => scheme.outline,
+      PlanStatus.retired => scheme.onSurfaceVariant,
     };
-    return Chip(
-      avatar: Icon(status.icon, size: 18, color: color),
-      label: Text(status.label),
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: color),
-      backgroundColor: color.withValues(alpha: 0.10),
-    );
+    return StatusBadge(icon: status.icon, label: status.label, color: color);
   }
 }
 

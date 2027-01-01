@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_theme.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../models/machine.dart';
+
+Color machineStatusColor(BuildContext context, MachineStatus status) {
+  final scheme = Theme.of(context).colorScheme;
+  final colors = StatusColors.of(context);
+  return switch (status) {
+    MachineStatus.operational => colors.success,
+    MachineStatus.underMaintenance => colors.warning,
+    MachineStatus.outOfService => scheme.error,
+    MachineStatus.inactive => scheme.onSurfaceVariant,
+  };
+}
 
 /// Status shown as icon + text (never color alone).
 class MachineStatusChip extends StatelessWidget {
@@ -10,20 +22,10 @@ class MachineStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final colors = StatusColors.of(context);
-    final color = switch (status) {
-      MachineStatus.operational => colors.success,
-      MachineStatus.underMaintenance => colors.warning,
-      MachineStatus.outOfService => scheme.error,
-      MachineStatus.inactive => scheme.outline,
-    };
-    return Chip(
-      avatar: Icon(status.icon, size: 18, color: color),
-      label: Text(status.label),
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: color),
-      backgroundColor: color.withValues(alpha: 0.10),
+    return StatusBadge(
+      icon: status.icon,
+      label: status.label,
+      color: machineStatusColor(context, status),
     );
   }
 }

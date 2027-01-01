@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_exception.dart';
 import '../providers/auth_providers.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 
 /// Screen 1 — Splash. Resolves the session and also hosts the safe,
@@ -95,6 +96,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         body = const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            BrandEmblem(size: 96),
+            SizedBox(height: 24),
             CircularProgressIndicator(),
             SizedBox(height: 16),
             Text('Oturum kontrol ediliyor...'),

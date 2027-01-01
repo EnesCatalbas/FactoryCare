@@ -133,6 +133,14 @@ void _showSnackBar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // Floats high enough to leave a screen's fixed action button usable.
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(
+          Spacing.md,
+          0,
+          Spacing.md,
+          Spacing.xl * 2 + Spacing.md,
+        ),
         backgroundColor: isError
             ? scheme.error
             : StatusColors.of(context).success,

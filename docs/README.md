@@ -22,7 +22,7 @@ Bu paket, bir kaç haftalık Android MVP için Türkçe işlevsel/teknik şartna
 `modules/authentication-profile.md`, `dashboard.md`, `machine-management.md`, `fault-management.md`, `work-order-management.md`, `maintenance-management.md`, `inventory-management.md` ve `user-role-management-reporting.md`; amaç, kapsam, izin, akış, doğrulama, kabul, test ve bağımlılıkları tanımlar.
 
 ## Sıralı Claude Code promptları
-`prompts/01-project-setup.md` ile `13-testing-and-finalization.md` dosyalarını sırayla kullanın; `14-turkish-text-support.md` teslim sonrası düzeltme, `15-demo-data-seeding.md` demo verisi promptudur. Yöntem, prompt şablonu ve prompt → kod → test tablosu `prompts/README.md` içindedir. Her prompt okunacak dosyaları belirtir; Claude’dan mevcut projeyi incelemesini, ilgisiz işlevleri korumasını ve kapsam, güvenlik, test, kabul ile rapor maddelerine uymasını ister.
+`prompts/01-project-setup.md` ile `13-testing-and-finalization.md` dosyalarını sırayla kullanın; `14-turkish-text-support.md` teslim sonrası düzeltme, `15-demo-data-seeding.md` demo verisi, `16-ui-redesign.md` arayüz yenileme, `17-performance-optimization.md` performans promptudur. Yöntem, prompt şablonu ve prompt → kod → test tablosu `prompts/README.md` içindedir. Her prompt okunacak dosyaları belirtir; Claude’dan mevcut projeyi incelemesini, ilgisiz işlevleri korumasını ve kapsam, güvenlik, test, kabul ile rapor maddelerine uymasını ister.
 
 Sunum için demo verisi: `demo-data.md` (prompt: `prompts/15-demo-data-seeding.md`).
 

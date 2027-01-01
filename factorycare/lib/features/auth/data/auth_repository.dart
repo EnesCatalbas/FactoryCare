@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/data/local_copy.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../models/app_user.dart';
 import 'auth_exception.dart';
@@ -58,6 +59,9 @@ abstract interface class AuthRepository {
 
   /// Returns null when `users/{uid}` does not exist or is malformed.
   Future<AppUser?> loadProfile(String uid);
+
+  /// The copy of the profile on the device, or null when there is none.
+  Future<AppUser?> loadLocalProfile(String uid);
 
   /// Creates the Operator profile for an Auth account that has none.
   Future<void> createOperatorProfile({
@@ -176,6 +180,13 @@ class FirebaseAuthRepository implements AuthRepository {
       throw mapFirebaseError(e);
     }
   }
+
+  @override
+  Future<AppUser?> loadLocalProfile(String uid) => localCopy(
+    () async => AppUser.fromSnapshot(
+      await _userRef(uid).get(const GetOptions(source: Source.cache)),
+    ),
+  );
 
   @override
   Future<void> createOperatorProfile({

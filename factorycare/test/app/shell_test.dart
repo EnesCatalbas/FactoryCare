@@ -52,7 +52,9 @@ void main() {
       (tester) async {
         await pumpApp(tester, signedInAs('technician'));
         expect(inBottomBar('İş Emirleri'), findsOneWidget);
+        expect(inBottomBar('Arızalar'), findsNothing);
         await openDrawer(tester);
+        expect(inDrawer('Arızalar'), findsNothing);
         for (final l in ['Bakım Planları', 'Yedek Parça ve Stok', 'Raporlar']) {
           expect(inDrawer(l), findsOneWidget, reason: l);
         }
@@ -193,7 +195,9 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byType(Drawer),
-            matching: find.text('Arızalar'),
+            matching: find.text(
+              role == 'technician' ? 'İş Emirleri' : 'Arızalar',
+            ),
           ),
         );
         await tester.pumpAndSettle();

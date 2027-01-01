@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../models/inventory.dart';
@@ -19,19 +20,19 @@ class StockChip extends StatelessWidget {
     final colors = StatusColors.of(context);
     final low = part.isLow;
     final color = low ? colors.warning : colors.success;
-    return Chip(
-      avatar: Icon(
-        low ? Icons.warning_amber_rounded : Icons.check_circle_outline,
-        size: 18,
-        color: color,
-      ),
-      label: Text(low ? 'Eşik altı' : 'Yeterli'),
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: color),
-      backgroundColor: color.withValues(alpha: 0.10),
+    return StatusBadge(
+      icon: low ? Icons.warning_amber_rounded : Icons.check_circle_outline,
+      label: low ? 'Eşik altı' : 'Yeterli',
+      color: color,
     );
   }
 }
+
+Color movementColor(BuildContext context, MovementType type) => switch (type) {
+  MovementType.stockIn => StatusColors.of(context).success,
+  MovementType.stockOut => Theme.of(context).colorScheme.primary,
+  MovementType.adjustment => StatusColors.of(context).warning,
+};
 
 String movementSummary(StockMovement m, {String unit = ''}) {
   final sign = switch (m.type) {

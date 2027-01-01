@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
@@ -12,6 +13,7 @@ import '../providers/fault_providers.dart';
 import '../../work_orders/providers/work_order_providers.dart';
 import '../../work_orders/presentation/work_order_chips.dart';
 import 'fault_chips.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 15 — Fault Report Detail with Admin/Manager triage and the link to
 /// the work-order flow.
@@ -21,7 +23,10 @@ class FaultDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fault = ref.watch(faultDetailProvider(faultId));
+    final fault = withLocalCopy(
+      ref.watch(faultDetailProvider(faultId)),
+      ref.watch(localFaultProvider(faultId)),
+    );
     return fault.when(
       loading: () => const LoadingView(message: 'Arıza yükleniyor...'),
       error: (e, _) => ErrorView(
@@ -50,6 +55,13 @@ class _Content extends ConsumerStatefulWidget {
 }
 
 class _ContentState extends ConsumerState<_Content> {
+  static const _lifecycle = [
+    FaultStatus.open,
+    FaultStatus.triaged,
+    FaultStatus.inProgress,
+    FaultStatus.resolved,
+    FaultStatus.closed,
+  ];
   final _summary = TextEditingController();
   FaultStatus? _nextStatus;
   FaultPriority? _priority;
@@ -176,6 +188,13 @@ class _ContentState extends ConsumerState<_Content> {
           spacing: Spacing.sm,
           children: [FaultStatusChip(f.status), FaultPriorityChip(f.priority)],
         ),
+        if (f.status != FaultStatus.cancelled) ...[
+          const SizedBox(height: Spacing.md),
+          StatusSteps(
+            stages: [for (final s in _lifecycle) s.label],
+            current: _lifecycle.indexOf(f.status),
+          ),
+        ],
         const SizedBox(height: Spacing.md),
         Card(
           margin: EdgeInsets.zero,

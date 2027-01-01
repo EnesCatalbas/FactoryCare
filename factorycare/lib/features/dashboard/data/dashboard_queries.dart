@@ -120,3 +120,9 @@ String scopeDescription(String roleId) => switch (roleId) {
   RoleIds.operator => 'Kapsam: kendi arıza bildirimleriniz ve makineler',
   _ => '',
 };
+
+/// Metrics that need attention first; shown larger at the top of the dashboard.
+List<DashboardMetric> urgentMetricsFor(String roleId) =>
+    roleId == RoleIds.technician
+    ? const [DashboardMetric.openWorkOrders, DashboardMetric.pendingPlans]
+    : const [DashboardMetric.criticalFaults, DashboardMetric.activeFaults];

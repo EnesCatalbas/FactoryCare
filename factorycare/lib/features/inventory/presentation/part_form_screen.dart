@@ -9,6 +9,7 @@ import '../../../core/widgets/state_views.dart';
 import '../data/inventory_validation.dart';
 import '../models/inventory.dart';
 import '../providers/inventory_providers.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 20 (create/edit) — Admin/Manager. The balance is never edited here:
 /// new parts start at 0 and stock changes go through movements.
@@ -112,6 +113,7 @@ class _PartFormState extends ConsumerState<_PartForm> {
         id = await repo.createPart(input);
       }
       ref.invalidate(partsProvider);
+      ref.invalidate(partLabelsProvider);
       ref.invalidate(partDetailProvider(id));
       if (mounted) {
         showSuccessSnackBar(context, 'Yedek parça kaydedildi.');
@@ -135,8 +137,8 @@ class _PartFormState extends ConsumerState<_PartForm> {
     final selectable = warehouses.any((w) => w.id == _warehouseId)
         ? _warehouseId
         : null;
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -166,6 +168,7 @@ class _PartFormState extends ConsumerState<_PartForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const FormSection('Parça bilgileri'),
               TextFormField(
                 controller: _name,
                 decoration: const InputDecoration(labelText: 'Parça adı *'),
@@ -188,6 +191,7 @@ class _PartFormState extends ConsumerState<_PartForm> {
                 validator: (v) => _check('unit', InventoryValidators.unit(v)),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Stok ayarları'),
               TextFormField(
                 controller: _level,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -239,8 +243,6 @@ class _PartFormState extends ConsumerState<_PartForm> {
                   'Başlangıç stoğu parça oluşturulduktan sonra "Stok girişi" ile eklenir.',
                 ),
               ],
-              const SizedBox(height: Spacing.lg),
-              BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
             ],
           ),
         ),

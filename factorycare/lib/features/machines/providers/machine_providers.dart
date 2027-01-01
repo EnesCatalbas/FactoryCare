@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show Source;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/machine_repository.dart';
@@ -13,23 +15,19 @@ final machineRepositoryProvider = Provider<MachineRepository>(
   (ref) => FirestoreMachineRepository(),
 );
 
-final referenceRepositoryProvider = Provider<ReferenceRepository>(
-  (ref) => FirestoreReferenceRepository(),
+/// Same reads from the copy on the device (see [localCopy]).
+final localMachineRepositoryProvider = Provider<MachineRepository>(
+  (ref) => FirestoreMachineRepository(source: Source.cache),
 );
 
-/// `uid|role` of the ready session: cached data is dropped when it changes.
-final _machineScopeProvider = Provider<String?>(
-  (ref) => ref.watch(
-    sessionProvider.select(
-      (s) => s is SessionReady ? '${s.user.uid}|${s.user.roleId}' : null,
-    ),
-  ),
+final referenceRepositoryProvider = Provider<ReferenceRepository>(
+  (ref) => FirestoreReferenceRepository(),
 );
 
 /// Factories, departments, lines and categories (bounded), loaded once and
 /// cached; invalidated after a reference record is created.
 final referenceCatalogProvider = FutureProvider<ReferenceCatalog>((ref) {
-  ref.watch(_machineScopeProvider);
+  ref.watch(sessionScopeProvider);
   return ref.read(referenceRepositoryProvider).loadCatalog();
 }, retry: (_, _) => null);
 
@@ -39,6 +37,27 @@ final machineDetailProvider = FutureProvider.autoDispose
       (ref, id) => ref.read(machineRepositoryProvider).get(id),
       retry: (_, _) => null,
     );
+
+/// Copy shown on the detail page until [machineDetailProvider] has answered.
+final localMachineProvider = FutureProvider.autoDispose
+    .family<Machine?, String>(
+      (ref, id) =>
+          localCopy(() => ref.read(localMachineRepositoryProvider).get(id)),
+      retry: (_, _) => null,
+    );
+
+/// machineId -> "Name (CODE)" for list tiles (first 200 machines, incl.
+/// inactive). Kept between pages; [invalidateMachineData] reloads it.
+final machineLabelsProvider = FutureProvider.autoDispose<Map<String, String>>((
+  ref,
+) async {
+  ref.watch(sessionScopeProvider);
+  final page = await ref
+      .read(machineRepositoryProvider)
+      .list(const MachineFilters(), pageSize: 200);
+  if (ref.mounted) keepFor(ref);
+  return {for (final m in page.items) m.id: '${m.name} (${m.code})'};
+}, retry: (_, _) => null);
 
 class MachineListState {
   const MachineListState({
@@ -82,7 +101,7 @@ class MachineListController extends Notifier<MachineListState> {
 
   @override
   MachineListState build() {
-    ref.watch(_machineScopeProvider);
+    ref.watch(sessionScopeProvider);
     Future.microtask(() => _loadFirst(const MachineFilters()));
     return const MachineListState();
   }
@@ -105,7 +124,11 @@ class MachineListController extends Notifier<MachineListState> {
       loading: true,
     );
     try {
-      final page = await _repo.list(filters);
+      final request = _repo.list(filters);
+      if (state.items.isEmpty && filters.search.trim().isEmpty) {
+        unawaited(_showLocal(gen, filters));
+      }
+      final page = await request;
       if (gen != _generation) return;
       state = MachineListState(
         filters: filters,
@@ -117,13 +140,27 @@ class MachineListController extends Notifier<MachineListState> {
       );
     } catch (e) {
       if (gen != _generation) return;
+      final error = e is AppException ? e : mapFirestoreError(e);
       state = MachineListState(
         filters: filters,
-        items: state.items,
+        // Records the role may not read any more must not stay on screen.
+        items: error.kind == AppErrorKind.permissionDenied
+            ? const []
+            : state.items,
         loading: false,
-        error: e is AppException ? e : mapFirestoreError(e),
+        error: error,
       );
     }
+  }
+
+  /// Fills the empty first page from the local copy while the server answers.
+  Future<void> _showLocal(int gen, MachineFilters filters) async {
+    final page = await localCopy(
+      () async => ref.read(localMachineRepositoryProvider).list(filters),
+    );
+    if (!ref.mounted || gen != _generation || page == null) return;
+    if (!state.loading || state.items.isNotEmpty || page.items.isEmpty) return;
+    state = MachineListState(filters: filters, items: page.items);
   }
 
   Future<void> loadMore() async {
@@ -165,5 +202,6 @@ class MachineListController extends Notifier<MachineListState> {
 /// Refreshes everything derived from machines after a successful write.
 void invalidateMachineData(WidgetRef ref, {String? machineId}) {
   unawaited(ref.read(machineListProvider.notifier).refresh());
+  ref.invalidate(machineLabelsProvider);
   if (machineId != null) ref.invalidate(machineDetailProvider(machineId));
 }

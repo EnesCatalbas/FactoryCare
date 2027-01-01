@@ -1,11 +1,11 @@
 {
-    "name": "factorycare",
-    "short_name": "factorycare",
+    "name": "FactoryCare",
+    "short_name": "FactoryCare",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#17324D",
+    "description": "Fabrika bakım ve arıza yönetimi.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

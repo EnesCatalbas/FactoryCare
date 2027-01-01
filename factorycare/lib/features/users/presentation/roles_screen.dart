@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
@@ -145,10 +146,9 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
-                          const Chip(
-                            avatar: Icon(Icons.lock_outline, size: 18),
-                            label: Text('Sistem rolü'),
-                            visualDensity: VisualDensity.compact,
+                          const StatusBadge(
+                            icon: Icons.lock_outline,
+                            label: 'Sistem rolü',
                           ),
                         ],
                       ),
@@ -200,7 +200,21 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
                   ? const Text('İzin tanımı yok.')
                   : Column(
                       children: [
-                        for (final p in list)
+                        for (final (i, p) in _byResource(list).indexed) ...[
+                          if (i == 0 ||
+                              _byResource(list)[i - 1].resource != p.resource)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Spacing.sm,
+                              ),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _resourceLabel(p.resource),
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                            ),
                           Card(
                             margin: const EdgeInsets.only(bottom: Spacing.xs),
                             child: ListTile(
@@ -225,6 +239,7 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
             ),
@@ -307,3 +322,21 @@ class _DescriptionDialogState extends State<_DescriptionDialog> {
     ],
   );
 }
+
+/// Keeps the permissions of one module together, in the stored order.
+List<PermissionDefinition> _byResource(List<PermissionDefinition> list) {
+  final order = <String>{for (final p in list) p.resource}.toList();
+  return [for (final r in order) ...list.where((p) => p.resource == r)];
+}
+
+String _resourceLabel(String resource) => switch (resource) {
+  'machines' => 'Makineler',
+  'faults' => 'Arızalar',
+  'work_orders' => 'İş emirleri',
+  'maintenance' => 'Bakım',
+  'inventory' => 'Stok',
+  'users' => 'Kullanıcılar',
+  'roles' => 'Roller',
+  'reports' => 'Raporlar',
+  _ => 'Diğer',
+};

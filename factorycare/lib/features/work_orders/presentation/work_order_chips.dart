@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_theme.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../models/work_order.dart';
 
 /// Status as icon + text, never color alone.
@@ -16,14 +17,8 @@ class WorkOrderStatusChip extends StatelessWidget {
       WorkOrderStatus.open => scheme.error,
       WorkOrderStatus.assigned || WorkOrderStatus.inProgress => colors.warning,
       WorkOrderStatus.completed => colors.success,
-      WorkOrderStatus.cancelled => scheme.outline,
+      WorkOrderStatus.cancelled => scheme.onSurfaceVariant,
     };
-    return Chip(
-      avatar: Icon(status.icon, size: 18, color: color),
-      label: Text(status.label),
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: color),
-      backgroundColor: color.withValues(alpha: 0.10),
-    );
+    return StatusBadge(icon: status.icon, label: status.label, color: color);
   }
 }

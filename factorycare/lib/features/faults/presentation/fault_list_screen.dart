@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../shared/firebase/firestore_collections.dart';
 import '../models/fault_report.dart';
 import '../providers/fault_providers.dart';
 import 'fault_chips.dart';
+import '../../../core/widgets/filter_menu.dart';
 
 /// Screen 13 — Fault Report List. Operators see their own reports; Admin and
 /// Manager see all. Filters can arrive as query parameters (dashboard cards,
@@ -101,6 +104,8 @@ class _FaultListScreenState extends ConsumerState<FaultListScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
+              backgroundColor: StatusColors.of(context).warning,
+              foregroundColor: Colors.white,
               onPressed: () => context.go('/faults/new'),
               icon: const Icon(Icons.add),
               label: const Text('Arıza bildir'),
@@ -118,30 +123,21 @@ class _FaultListScreenState extends ConsumerState<FaultListScreen> {
               ),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          key: ValueKey('status-${f.status}-${f.activeOnly}'),
-                          initialValue: f.activeOnly
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: Spacing.sm,
+                      children: [
+                        FilterMenu<String>(
+                          label: 'Durum',
+                          value: f.activeOnly
                               ? 'active'
                               : (f.status?.value ?? 'all'),
-                          decoration: const InputDecoration(labelText: 'Durum'),
-                          items: [
-                            const DropdownMenuItem(
-                              value: 'all',
-                              child: Text('Tümü'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'active',
-                              child: Text('Aktif (kapanmamış)'),
-                            ),
+                          options: [
+                            ('all', 'Tümü'),
+                            ('active', 'Aktif (kapanmamış)'),
                             for (final s in FaultStatus.values)
-                              DropdownMenuItem(
-                                value: s.value,
-                                child: Text(s.label),
-                              ),
+                              (s.value, s.label),
                           ],
                           onChanged: (v) => _controller.setFilters(
                             f.copyWith(
@@ -152,29 +148,18 @@ class _FaultListScreenState extends ConsumerState<FaultListScreen> {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: Spacing.sm),
-                      Expanded(
-                        child: DropdownButtonFormField<FaultPriority?>(
-                          isExpanded: true,
-                          key: ValueKey('priority-${f.priority}'),
-                          initialValue: f.priority,
-                          decoration: const InputDecoration(
-                            labelText: 'Öncelik',
-                          ),
-                          items: [
-                            const DropdownMenuItem(
-                              value: null,
-                              child: Text('Tümü'),
-                            ),
-                            for (final p in FaultPriority.values)
-                              DropdownMenuItem(value: p, child: Text(p.label)),
+                        FilterMenu<FaultPriority?>(
+                          label: 'Öncelik',
+                          value: f.priority,
+                          options: [
+                            (null, 'Tümü'),
+                            for (final p in FaultPriority.values) (p, p.label),
                           ],
                           onChanged: (v) =>
                               _controller.setFilters(f.copyWith(priority: v)),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   if (f.machineId != null)
                     Align(
@@ -247,31 +232,18 @@ class _FaultTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = fault.reportedAt == null
         ? null
-        : formatDateTime(fault.reportedAt!);
-    return Card(
-      margin: const EdgeInsets.only(bottom: Spacing.sm),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(fault.title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: Spacing.xs),
-              Text([fault.machineLabel, ?date].join(' • ')),
-              const SizedBox(height: Spacing.xs),
-              Wrap(
-                spacing: Spacing.sm,
-                children: [
-                  FaultStatusChip(fault.status),
-                  FaultPriorityChip(fault.priority),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+        : formatRelative(fault.reportedAt!);
+    return RecordCard(
+      title: fault.title,
+      lines: [
+        [fault.machineLabel, ?date].join(' • '),
+      ],
+      badges: [
+        FaultStatusChip(fault.status),
+        FaultPriorityChip(fault.priority),
+      ],
+      accent: faultPriorityColor(context, fault.priority),
+      onTap: onTap,
     );
   }
 }

@@ -12,6 +12,7 @@ import '../models/reference_item.dart';
 import '../providers/machine_providers.dart';
 import 'machine_detail_screen.dart' show formatDate;
 import 'reference_dialog.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 12 — Machine Create/Edit. Lines and categories are chosen from
 /// existing catalog records; Admin/Manager may add missing ones inline.
@@ -206,8 +207,8 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
     final catalogAsync = ref.watch(referenceCatalogProvider);
     final catalog = catalogAsync.value;
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -244,6 +245,7 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const FormSection('Temel bilgiler'),
               TextFormField(
                 controller: _name,
                 decoration: const InputDecoration(labelText: 'Makine adı *'),
@@ -262,6 +264,7 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
                 onChanged: (_) => _clear('code'),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Sınıflandırma'),
               DropdownButtonFormField<String>(
                 key: ValueKey('line-$_lineId-${_created.length}'),
                 isExpanded: true,
@@ -335,6 +338,7 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
                 onChanged: (v) => setState(() => _status = v ?? _status),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Ek bilgiler'),
               TextFormField(
                 controller: _manufacturer,
                 decoration: const InputDecoration(labelText: 'Üretici'),
@@ -394,8 +398,6 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
                 decoration: const InputDecoration(labelText: 'Notlar'),
                 validator: (v) => _check('notes', MachineValidators.notes(v)),
               ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
             ],
           ),
         ),

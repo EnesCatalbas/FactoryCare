@@ -20,6 +20,7 @@ Testler geliştirme sırasında prompt bazında, son günlerde entegre akış ol
 | TEST-DASH-01 | Kart sayaçları gerçek Firestore ve rol kapsamından türetilir |
 | TEST-REPORT-01 | Tarih filtresi ve role kapsamı korunur; boş aralık boş durumu gösterir |
 | TEST-DATA-01 | Referanslı master deaktive edilir; operasyon geçmişi fiziksel silinmez |
+| TEST-PERF-01 | Cihazdaki kopya hemen gösterilir, sunucu yanıtı onun yerine geçer; yetki reddi, devre dışı hesap ve rol değişimi uygulanır (`local_copy_test.dart`); sayfa açılış süreleri (`performance_test.dart`) |
 | TEST-UI-01 | Her 23 hedef ekran: Y/B/H/başarı, küçük Android layout ve Türkçe etiketler |
 
 ## İzlenebilirlik kısa matrisi

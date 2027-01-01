@@ -6,8 +6,11 @@ import '../../../core/constants/spacing.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/dashboard_queries.dart';
+import '../models/dashboard_metric.dart';
 import '../providers/dashboard_providers.dart';
 import 'metric_card.dart';
+import '../../../app/app_theme.dart';
+import '../../../shared/firebase/firestore_collections.dart';
 
 /// Screen 5 — role-aware dashboard. Shows only the metrics the role may query,
 /// each fetched with one scoped `count()` query on first display; pull to
@@ -55,10 +58,25 @@ class DashboardScreen extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           const gap = Spacing.sm;
-          final columns = constraints.maxWidth >= 720 ? 3 : 2;
-          final cardWidth =
-              (constraints.maxWidth - 2 * Spacing.md - gap * (columns - 1)) /
-              columns;
+          final width = constraints.maxWidth - 2 * Spacing.md;
+          final columns = constraints.maxWidth >= 720 ? 4 : 2;
+          double cardWidth(int count) => (width - gap * (count - 1)) / count;
+          final urgent = [
+            for (final m in urgentMetricsFor(user.roleId))
+              if (metrics.contains(m)) m,
+          ];
+          final others = [
+            for (final m in metrics)
+              if (!urgent.contains(m)) m,
+          ];
+          Widget card(DashboardMetric m, {bool emphasized = false}) =>
+              MetricCard(
+                metric: m,
+                value: values[m]!,
+                emphasized: emphasized,
+                onTap: () => context.go(m.route),
+                onRetry: () => ref.invalidate(dashboardMetricProvider(m)),
+              );
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(Spacing.md),
@@ -87,21 +105,31 @@ class DashboardScreen extends ConsumerWidget {
                 const _EmptyNote(),
                 const SizedBox(height: Spacing.sm),
               ],
+              _Shortcut(roleId: user.roleId),
+              const SizedBox(height: Spacing.md),
+              Text('Öncelikli', style: theme.textTheme.titleMedium),
+              const SizedBox(height: Spacing.sm),
+              // Same height, also when one label wraps and the other does not.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, m) in urgent.indexed) ...[
+                      if (i > 0) const SizedBox(width: gap),
+                      Expanded(child: card(m, emphasized: true)),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: Spacing.md),
+              Text('Genel durum', style: theme.textTheme.titleMedium),
+              const SizedBox(height: Spacing.sm),
               Wrap(
                 spacing: gap,
                 runSpacing: gap,
                 children: [
-                  for (final m in metrics)
-                    SizedBox(
-                      width: cardWidth,
-                      child: MetricCard(
-                        metric: m,
-                        value: values[m]!,
-                        onTap: () => context.go(m.route),
-                        onRetry: () =>
-                            ref.invalidate(dashboardMetricProvider(m)),
-                      ),
-                    ),
+                  for (final m in others)
+                    SizedBox(width: cardWidth(columns), child: card(m)),
                 ],
               ),
             ],
@@ -113,6 +141,28 @@ class DashboardScreen extends ConsumerWidget {
 
   static String _hhmm(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+}
+
+/// The one action each role starts most often.
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({required this.roleId});
+  final String roleId;
+
+  @override
+  Widget build(BuildContext context) {
+    final technician = roleId == RoleIds.technician;
+    return FilledButton.icon(
+      style: technician
+          ? null
+          : FilledButton.styleFrom(
+              backgroundColor: StatusColors.of(context).warning,
+            ),
+      onPressed: () =>
+          context.go(technician ? '/work-orders?status=active' : '/faults/new'),
+      icon: Icon(technician ? Icons.assignment_outlined : Icons.add),
+      label: Text(technician ? 'İşlerimi aç' : 'Arıza bildir'),
+    );
+  }
 }
 
 class _EmptyNote extends StatelessWidget {

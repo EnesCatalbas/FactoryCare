@@ -6,6 +6,7 @@ import '../data/auth_exception.dart';
 import '../providers/auth_providers.dart';
 import '../validators.dart';
 import '../../../core/widgets/feedback_widgets.dart';
+import '../../../core/widgets/initials_avatar.dart';
 
 /// Screen 6 — User Profile. Only displayName, phone and jobTitle are editable;
 /// e-mail, role and status are read-only (and Rules enforce it).
@@ -97,6 +98,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const SuccessBanner('Profiliniz güncellendi.'),
                       const SizedBox(height: 12),
                     ],
+                    Center(child: InitialsAvatar(user.displayName, radius: 36)),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _name,
                       decoration: const InputDecoration(labelText: 'Ad soyad'),
@@ -120,28 +123,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       validator: AuthValidators.optionalJobTitle,
                     ),
                     const SizedBox(height: 12),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('E-posta'),
-                      subtitle: Text(user.email),
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.badge_outlined),
-                      title: const Text('Rol'),
-                      subtitle: Text(user.roleLabel),
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.verified_user_outlined),
-                      title: const Text('Durum'),
-                      subtitle: Text(user.isActive ? 'Aktif' : 'Devre dışı'),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.email_outlined),
+                            title: const Text('E-posta'),
+                            subtitle: Text(user.email),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.badge_outlined),
+                            title: const Text('Rol'),
+                            subtitle: Text(user.roleLabel),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.verified_user_outlined),
+                            title: const Text('Durum'),
+                            subtitle: Text(
+                              user.isActive ? 'Aktif' : 'Devre dışı',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
-                    const SizedBox(height: 8),
+                    const Divider(height: 32),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
                       onPressed: _busy
                           ? null
                           : () => ref.read(sessionProvider.notifier).signOut(),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
@@ -11,6 +13,7 @@ import '../../maintenance/providers/maintenance_providers.dart';
 import '../models/inventory.dart';
 import '../providers/inventory_providers.dart';
 import 'inventory_widgets.dart';
+import '../../../app/app_theme.dart';
 
 /// Screen 20 (detail) — balance, threshold warning, actions and recent ledger.
 class PartDetailScreen extends ConsumerWidget {
@@ -19,24 +22,25 @@ class PartDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(partDetailProvider(partId))
-        .when(
-          loading: () => const LoadingView(message: 'Parça yükleniyor...'),
-          error: (e, _) => ErrorView(
-            error: e,
-            onRetry: () => ref.invalidate(partDetailProvider(partId)),
-            onBack: () => context.go('/inventory'),
-          ),
-          data: (p) => p == null
-              ? EmptyView(
-                  icon: Icons.search_off,
-                  message: 'Yedek parça bulunamadı.',
-                  actionLabel: 'Listeye dön',
-                  onAction: () => context.go('/inventory'),
-                )
-              : _Content(part: p),
-        );
+    return withLocalCopy(
+      ref.watch(partDetailProvider(partId)),
+      ref.watch(localPartProvider(partId)),
+    ).when(
+      loading: () => const LoadingView(message: 'Parça yükleniyor...'),
+      error: (e, _) => ErrorView(
+        error: e,
+        onRetry: () => ref.invalidate(partDetailProvider(partId)),
+        onBack: () => context.go('/inventory'),
+      ),
+      data: (p) => p == null
+          ? EmptyView(
+              icon: Icons.search_off,
+              message: 'Yedek parça bulunamadı.',
+              actionLabel: 'Listeye dön',
+              onAction: () => context.go('/inventory'),
+            )
+          : _Content(part: p),
+    );
   }
 }
 
@@ -54,12 +58,15 @@ class _ContentState extends ConsumerState<_Content> {
 
   Future<void> _toggleActive() async {
     if (_busy) return;
-    final p = widget.part;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      // All fields are written back, so never from the local copy.
+      final p =
+          await ref.read(partDetailProvider(widget.part.id).future) ??
+          widget.part;
       await ref
           .read(inventoryRepositoryProvider)
           .updatePart(
@@ -75,6 +82,7 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           );
       ref.invalidate(partsProvider);
+      ref.invalidate(partLabelsProvider);
       ref.invalidate(partDetailProvider(p.id));
       if (mounted) {
         showSuccessSnackBar(
@@ -131,11 +139,7 @@ class _ContentState extends ConsumerState<_Content> {
           children: [
             StockChip(p),
             if (!p.isActive)
-              const Chip(
-                avatar: Icon(Icons.block, size: 18),
-                label: Text('Pasif'),
-                visualDensity: VisualDensity.compact,
-              ),
+              const StatusBadge(icon: Icons.block, label: 'Pasif'),
           ],
         ),
         if (p.isLow) ...[
@@ -155,12 +159,28 @@ class _ContentState extends ConsumerState<_Content> {
           child: Padding(
             padding: const EdgeInsets.all(Spacing.md),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                row('Kod', p.code),
-                row('Mevcut stok', '${formatQty(p.quantityOnHand)} ${p.unit}'),
-                row('Eşik', '${formatQty(p.reorderLevel)} ${p.unit}'),
-                row('Açıklama', p.description),
+                Text('Mevcut stok', style: theme.textTheme.bodySmall),
+                Text(
+                  '${formatQty(p.quantityOnHand)} ${p.unit}',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: p.isLow ? StatusColors.of(context).warning : null,
+                  ),
+                ),
+                Text('Eşik: ${formatQty(p.reorderLevel)} ${p.unit}'),
               ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Spacing.sm),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(Spacing.md),
+            child: Column(
+              children: [row('Kod', p.code), row('Açıklama', p.description)],
             ),
           ),
         ),

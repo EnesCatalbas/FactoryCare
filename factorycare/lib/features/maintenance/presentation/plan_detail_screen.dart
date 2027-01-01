@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
 import 'maintenance_widgets.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 18 (detail) — plan data, status actions and recent history.
 class PlanDetailScreen extends ConsumerWidget {
@@ -17,7 +20,10 @@ class PlanDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(planDetailProvider(planId));
+    final plan = withLocalCopy(
+      ref.watch(planDetailProvider(planId)),
+      ref.watch(localPlanProvider(planId)),
+    );
     return plan.when(
       loading: () => const LoadingView(message: 'Plan yükleniyor...'),
       error: (e, _) => ErrorView(
@@ -134,11 +140,7 @@ class _ContentState extends ConsumerState<_Content> {
           children: [
             PlanStatusChip(p.status),
             if (p.isDue(now))
-              const Chip(
-                avatar: Icon(Icons.schedule, size: 18),
-                label: Text('Vadesi geldi'),
-                visualDensity: VisualDensity.compact,
-              ),
+              const StatusBadge(icon: Icons.schedule, label: 'Vadesi geldi'),
           ],
         ),
         const SizedBox(height: Spacing.md),
@@ -259,14 +261,16 @@ class _History extends ConsumerWidget {
           : Column(
               children: [
                 for (final r in list)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: Spacing.xs),
-                    child: ListTile(
-                      title: Text(formatStamp(r.performedAt)),
-                      subtitle: Text(
-                        r.summary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                  TimelineEntry(
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: Spacing.xs),
+                      child: ListTile(
+                        title: Text(formatStamp(r.performedAt)),
+                        subtitle: Text(
+                          r.summary,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ),

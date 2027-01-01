@@ -12,6 +12,7 @@ import '../data/maintenance_validation.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
 import 'maintenance_widgets.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 18 (create/edit) — Admin/Manager. The machine cannot change after
 /// creation; paused/retired state is managed on the detail screen.
@@ -184,8 +185,8 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
         : null;
     final labels = ref.watch(machineLabelsProvider).value;
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -267,6 +268,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
                 onChanged: (_) => _server.remove('name'),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Zamanlama'),
               TextFormField(
                 controller: _interval,
                 keyboardType: TextInputType.number,
@@ -296,6 +298,7 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
                 ),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Yapılacaklar'),
               TextFormField(
                 controller: _checklist,
                 maxLines: 4,
@@ -316,8 +319,6 @@ class _PlanFormState extends ConsumerState<_PlanForm> {
                 validator: (v) =>
                     _check('description', MaintenanceValidators.description(v)),
               ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
             ],
           ),
         ),

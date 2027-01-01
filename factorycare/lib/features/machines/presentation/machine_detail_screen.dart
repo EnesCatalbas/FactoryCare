@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/navigation/app_destinations.dart';
 import '../../../core/widgets/feedback_widgets.dart';
@@ -20,7 +21,10 @@ class MachineDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final machine = ref.watch(machineDetailProvider(machineId));
+    final machine = withLocalCopy(
+      ref.watch(machineDetailProvider(machineId)),
+      ref.watch(localMachineProvider(machineId)),
+    );
     return machine.when(
       loading: () => const LoadingView(message: 'Makine yükleniyor...'),
       error: (e, _) => ErrorView(

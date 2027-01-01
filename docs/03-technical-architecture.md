@@ -7,7 +7,13 @@ Flutter uygulaması `factorycare/lib/` altında feature-first tutulur: `app/` ba
 Widget → Riverpod provider/notifier → modül repository’si → Firebase Auth/Firestore SDK. Repository, sorgu/transaction ve model dönüşümünü kapsar; servis yalnız ortak SDK işlemi varsa eklenir. Bir metodu sadece ileten katman eklenmez. Firestore şeması `04` dosyasındaki 15 koleksiyonla sınırlıdır. ID’ler string belge kimliği, tarih alanları Firestore Timestamp, sayısal stok ve miktar değerleri sayıdır. UI, role göre menü gösterse de erişim kararını Rules verir.
 
 ## Başlatma ve gezinme
-Firebase, `main` öncesi platform ayarıyla başlatılır; konfigürasyon dosyaları gerçek proje sahibinden gelir ve repoya gizli anahtar/kimlik bilgisi eklenmez. Riverpod kök kapsamı Auth akışını sağlar. GoRouter; splash, public auth, giriş sonrası korumalı yönlendirme ve rol bazlı görünür destinasyonları yönetir. Oturum/rol yüklenirken korumalı sayfa açılmaz; çıkışta auth sayfasına dönülür.
+Firebase, `main` öncesi platform ayarıyla başlatılır; konfigürasyon dosyaları gerçek proje sahibinden gelir ve repoya gizli anahtar/kimlik bilgisi eklenmez. Riverpod kök kapsamı Auth akışını sağlar. GoRouter; splash, public auth, giriş sonrası korumalı yönlendirme ve rol bazlı görünür destinasyonları yönetir. Oturum/rol bilinmeden korumalı sayfa açılmaz. Uygulama, oturumu açık kalmış kullanıcıyla başlarken cihazdaki profil kopyasıyla açılır ve sunucudaki profil gelince onu uygular (ayrıntı `06`); çıkışta auth sayfasına dönülür.
+
+## İlk açılış hızı
+- Liste ve detay sayfaları Firestore SDK’nın cihazdaki kopyasını hemen gösterir; aynı anda sunucu sorgusu çalışır ve sonucu her zaman kopyanın yerine geçer (`core/data/local_copy.dart`). Kopya yoksa veya boşsa yükleniyor durumu kalır; boş liste yalnız sunucu yanıtıyla gösterilir.
+- Yetki reddinde kopyadan gelen kayıtlar ekrandan kaldırılır. Bağlantı hatasında kalır ve “eski olabilir” uyarısı gösterilir.
+- Düzenleme formları, pano sayaçları ve raporlar kopyayı kullanmaz.
+- Makine/parça adları, makine seçenekleri ve teknisyen listesi son kullanımdan sonra 5 dakika bellekte tutulur; ilgili kayıt bu cihazda değişince veya oturum/rol değişince yenilenir. Seçimler kaydederken sunucuda yeniden doğrulanır.
 
 ## Hata ve form yaklaşımı
 E-posta, zorunlu metin, uzunluk, tarih sırası, referans seçimi, enum durumları ve pozitif stok miktarı UI’da doğrulanır. Aynı yetki ve kritik veri kuralları Rules/Firestore transaction içinde tekrar doğrulanır. Firebase hataları kullanıcıya Türkçe, işlem yapılabilir mesaj; loglarda kişisel veri sızdırmadan teknik bağlam verir. Her ekran yükleniyor, boş, hata ve başarı hallerini taşır.

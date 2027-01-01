@@ -1,6 +1,6 @@
 # Prompt Driven Development — FactoryCare prompts
 
-Each feature was built from one numbered prompt in this folder, in order, P01 to P13. P14 (corrective) and P15 (demo data) were used after delivery. The working method is described in [11-pdd-workflow.md](../11-pdd-workflow.md).
+Each feature was built from one numbered prompt in this folder, in order, P01 to P13. P14 (corrective), P15 (demo data), P16 (UI redesign) and P17 (performance) were used after delivery. The working method is described in [11-pdd-workflow.md](../11-pdd-workflow.md).
 
 ## Method
 1. **Specify** — requirements, schema, access and business rules are written in `docs/` first.
@@ -23,7 +23,7 @@ The prompts are not the only source of truth: schema is defined in `04`, access 
 | **Acceptance criteria** | Numbered, verifiable items (`AC-x.y`) with their test |
 | **Outputs** | Main files produced |
 
-`Acceptance criteria` and `Outputs` were added after P13 to make the result traceable. They restate the original acceptance text and were not part of the prompts given to Claude Code; the sections above them are the original prompts. In P14 the text given to Claude Code is quoted under `Original prompt` and everything else was added later. P15 was rearranged into this template after use; its introduction states what was added.
+`Acceptance criteria` and `Outputs` were added after P13 to make the result traceable. They restate the original acceptance text and were not part of the prompts given to Claude Code; the sections above them are the original prompts. In P14 the text given to Claude Code is quoted under `Original prompt` and everything else was added later. P15 was rearranged into this template after use; its introduction states what was added. P16 and P17 quote their prompts like P14.
 
 ## Shared rules
 Rules that apply to every prompt are in the root `CLAUDE.md`: Flutter, Riverpod, GoRouter and Material 3; Turkish UI with English identifiers; feature-first folders; authorization in Firestore Rules; Authentication and Firestore only.
@@ -48,3 +48,5 @@ Paths are relative to `factorycare/`. Later prompts also changed shared files su
 | P13 | [Testing and finalization](13-testing-and-finalization.md) | `integration_test/app_flow_test.dart`, `test_driver/integration_test.dart`, `lib/shared/firebase/app_transaction.dart` | `app_flow_test.dart`, `index_coverage_test.dart`, `rules.test.mjs` | TEST-UI-01, all of the above |
 | P14 | [Turkish text support (corrective)](14-turkish-text-support.md) | `lib/core/text/turkish.dart`, `lib/app/app.dart`, `lib/app/firebase_startup.dart` | `turkish_test.dart`, `turkish_text_test.dart` | TEST-UI-01 |
 | P15 | [Demo data seeding](15-demo-data-seeding.md) | `firestore-tests/demo-seed/` | `emulator-check.mjs`, `demo_data_test.dart` | TEST-DASH-01, TEST-INV-01, TEST-SEC-03/04 |
+| P16 | [UI/UX redesign and new logo](16-ui-redesign.md) | `lib/app/app_theme.dart`, `lib/core/widgets/`, `lib/features/`, `assets/images/emblem.png` | `core_test.dart`, `shell_test.dart`, `dashboard_test.dart`, `fault_test.dart`, `machine_test.dart`, `work_order_test.dart` | TEST-UI-01, TEST-DASH-01 |
+| P17 | [Performance analysis and faster page opening](17-performance-optimization.md) | `lib/core/data/local_copy.dart`, `lib/features/` (providers, repositories) | `local_copy_test.dart`, `performance_test.dart` | TEST-PERF-01 |

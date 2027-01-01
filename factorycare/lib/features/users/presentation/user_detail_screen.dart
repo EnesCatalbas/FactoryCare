@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/models/app_user.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../machines/providers/machine_providers.dart';
 import '../models/user_admin.dart';
 import '../providers/user_admin_providers.dart';
+import '../../../core/widgets/initials_avatar.dart';
 
 /// Screen 8 — User Detail (Admin only).
 class UserDetailScreen extends ConsumerWidget {
@@ -84,30 +86,32 @@ class _Content extends ConsumerWidget {
             label: const Text('Kullanıcı listesi'),
           ),
         ),
-        Text(user.displayName, style: theme.textTheme.headlineSmall),
+        Row(
+          children: [
+            InitialsAvatar(user.displayName, radius: 28),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Text(
+                user.displayName,
+                style: theme.textTheme.headlineSmall,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: Spacing.sm),
         Wrap(
           spacing: Spacing.sm,
           children: [
-            Chip(
-              avatar: const Icon(Icons.badge_outlined, size: 18),
-              label: Text(roleLabel(user.roleId)),
-              visualDensity: VisualDensity.compact,
+            StatusBadge(
+              icon: Icons.badge_outlined,
+              label: roleLabel(user.roleId),
             ),
-            Chip(
-              avatar: Icon(
-                user.isActive ? Icons.check_circle_outline : Icons.block,
-                size: 18,
-              ),
-              label: Text(user.isActive ? 'Aktif' : 'Pasif'),
-              visualDensity: VisualDensity.compact,
+            StatusBadge(
+              icon: user.isActive ? Icons.check_circle_outline : Icons.block,
+              label: user.isActive ? 'Aktif' : 'Pasif',
             ),
             if (isSelf)
-              const Chip(
-                avatar: Icon(Icons.person_outline, size: 18),
-                label: Text('Siz'),
-                visualDensity: VisualDensity.compact,
-              ),
+              const StatusBadge(icon: Icons.person_outline, label: 'Siz'),
           ],
         ),
         const SizedBox(height: Spacing.md),

@@ -623,6 +623,7 @@ void main() {
     testWidgets('operator sees a limited summary of the linked work order', (
       tester,
     ) async {
+      useTall(tester);
       final faults = FakeFaultRepository(
         faults: [sampleFault('f1', reporter: me)],
       );

@@ -17,6 +17,10 @@ class FakeAuthRepository implements AuthRepository {
 
   /// Failure injection.
   AuthException? profileLoadError;
+
+  /// Copies "on the device" and a gate that holds back the server profile.
+  final localProfiles = <String, Map<String, dynamic>>{};
+  Completer<void>? profileGate;
   AuthException? profileWriteError;
   AuthException? resetError;
   int resetCalls = 0;
@@ -127,7 +131,12 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser?> loadLocalProfile(String uid) async =>
+      AppUser.tryParse(uid, localProfiles[uid]);
+
+  @override
   Future<AppUser?> loadProfile(String uid) async {
+    await profileGate?.future;
     if (profileLoadError != null) throw profileLoadError!;
     return AppUser.tryParse(uid, profiles[uid]);
   }

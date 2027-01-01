@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
@@ -15,6 +16,7 @@ import '../data/work_order_validation.dart';
 import '../models/work_order.dart';
 import '../providers/work_order_providers.dart';
 import 'work_order_chips.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 17 — Work Order Detail. Admin/Manager plan and cancel; the assigned
 /// Technician starts and completes. Everything is re-checked by Firestore Rules.
@@ -24,7 +26,10 @@ class WorkOrderDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final order = ref.watch(workOrderDetailProvider(orderId));
+    final order = withLocalCopy(
+      ref.watch(workOrderDetailProvider(orderId)),
+      ref.watch(localWorkOrderProvider(orderId)),
+    );
     return order.when(
       loading: () => const LoadingView(message: 'İş emri yükleniyor...'),
       error: (e, _) => ErrorView(
@@ -53,6 +58,12 @@ class _Content extends ConsumerStatefulWidget {
 }
 
 class _ContentState extends ConsumerState<_Content> {
+  static const _lifecycle = [
+    WorkOrderStatus.open,
+    WorkOrderStatus.assigned,
+    WorkOrderStatus.inProgress,
+    WorkOrderStatus.completed,
+  ];
   final _summary = TextEditingController();
   String? _technicianId;
   FaultPriority? _priority;
@@ -274,8 +285,15 @@ class _ContentState extends ConsumerState<_Content> {
             ),
           );
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    final Widget? primaryAction =
+        isAssignee && o.status == WorkOrderStatus.assigned
+        ? BusyButton(busy: _busy, onPressed: _start, label: 'İşi başlat')
+        : isAssignee && o.status == WorkOrderStatus.inProgress
+        ? BusyButton(busy: _busy, onPressed: _complete, label: 'Tamamla')
+        : null;
+
+    return ActionBarLayout(
+      action: primaryAction,
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -294,6 +312,13 @@ class _ContentState extends ConsumerState<_Content> {
             FaultPriorityChip(o.priority),
           ],
         ),
+        if (o.status != WorkOrderStatus.cancelled) ...[
+          const SizedBox(height: Spacing.md),
+          StatusSteps(
+            stages: [for (final s in _lifecycle) s.label],
+            current: _lifecycle.indexOf(o.status),
+          ),
+        ],
         const SizedBox(height: Spacing.md),
         if (_error != null) ...[
           ErrorBanner(_error!),
@@ -369,13 +394,9 @@ class _ContentState extends ConsumerState<_Content> {
           const SizedBox(height: Spacing.lg),
           _MaintenanceRecordCard(orderId: o.id),
         ],
-        if (isAssignee && o.status == WorkOrderStatus.assigned) ...[
-          const SizedBox(height: Spacing.md),
-          BusyButton(busy: _busy, onPressed: _start, label: 'İşi başlat'),
-        ],
         if (isAssignee && o.status == WorkOrderStatus.inProgress) ...[
           const SizedBox(height: Spacing.lg),
-          Text('Tamamla', style: theme.textTheme.titleMedium),
+          Text('İşi tamamla', style: theme.textTheme.titleMedium),
           const SizedBox(height: Spacing.sm),
           TextField(
             controller: _summary,
@@ -386,8 +407,6 @@ class _ContentState extends ConsumerState<_Content> {
               alignLabelWithHint: true,
             ),
           ),
-          const SizedBox(height: Spacing.md),
-          BusyButton(busy: _busy, onPressed: _complete, label: 'Tamamla'),
         ],
         if (isStaff && o.status.canEditPlan) ...[
           const SizedBox(height: Spacing.lg),

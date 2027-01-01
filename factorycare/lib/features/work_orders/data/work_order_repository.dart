@@ -14,6 +14,13 @@ class WorkOrderScope {
   final String uid;
   final String roleId;
 
+  /// Equal scopes must not reload lists (e.g. after a profile name change).
+  @override
+  bool operator ==(Object other) =>
+      other is WorkOrderScope && other.uid == uid && other.roleId == roleId;
+  @override
+  int get hashCode => Object.hash(uid, roleId);
+
   bool get isStaff =>
       roleId == RoleIds.admin || roleId == RoleIds.maintenanceManager;
   bool get isTechnician => roleId == RoleIds.technician;
@@ -77,9 +84,17 @@ abstract interface class WorkOrderRepository {
 }
 
 class FirestoreWorkOrderRepository implements WorkOrderRepository {
-  FirestoreWorkOrderRepository([this._firestore]);
+  FirestoreWorkOrderRepository([
+    this._firestore,
+    this.source = Source.serverAndCache,
+  ]);
 
   final FirebaseFirestore? _firestore;
+
+  /// Where lists and single records are read from; the local copy is only ever
+  /// used through a repository created with [Source.cache].
+  final Source source;
+  GetOptions get _read => GetOptions(source: source);
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _orders =>
       _db.collection(FirestoreCollections.workOrders);
@@ -109,7 +124,7 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
       }
       q = q.orderBy('createdAt', descending: true).limit(pageSize);
       if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-      final snap = await q.get();
+      final snap = await q.get(_read);
       return WorkOrderPage(
         items: [for (final d in snap.docs) ?WorkOrder.tryParse(d.id, d.data())],
         cursor: snap.docs.isEmpty ? null : snap.docs.last,
@@ -123,7 +138,7 @@ class FirestoreWorkOrderRepository implements WorkOrderRepository {
   @override
   Future<WorkOrder?> get(String id) async {
     try {
-      final doc = await _orders.doc(id).get();
+      final doc = await _orders.doc(id).get(_read);
       return doc.exists ? WorkOrder.tryParse(doc.id, doc.data()) : null;
     } catch (e) {
       throw mapFirestoreError(e);

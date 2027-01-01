@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/data/local_copy.dart';
+import '../../../core/widgets/record_card.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/text/turkish.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../maintenance/presentation/maintenance_widgets.dart';
@@ -28,7 +32,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   Widget build(BuildContext context) {
     final scope = ref.watch(maintenanceScopeProvider);
     final isStaff = scope?.isStaff ?? false;
-    final parts = ref.watch(partsProvider);
+    final parts = withLocalCopy(
+      ref.watch(partsProvider),
+      ref.watch(localPartsProvider),
+    );
 
     Widget body;
     if (scope != null && !scope.canRead) {
@@ -42,7 +49,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           onRetry: () => ref.invalidate(partsProvider),
           onBack: () => context.go('/dashboard'),
         ),
-        data: (all) {
+        data: (loaded) {
+          final all = loaded ?? const <SparePart>[];
           final q = searchKey(_search);
           final shown = [
             for (final p in all)
@@ -164,36 +172,17 @@ class _PartTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: Spacing.sm),
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(part.name, style: Theme.of(context).textTheme.titleMedium),
-            Text('Kod: ${part.code}'),
-            Text(
-              'Mevcut: ${formatQty(part.quantityOnHand)} ${part.unit} • Eşik: ${formatQty(part.reorderLevel)}',
-            ),
-            const SizedBox(height: Spacing.xs),
-            Wrap(
-              spacing: Spacing.sm,
-              children: [
-                StockChip(part),
-                if (!part.isActive)
-                  const Chip(
-                    avatar: Icon(Icons.block, size: 18),
-                    label: Text('Pasif'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => RecordCard(
+    title: part.name,
+    lines: [
+      'Kod: ${part.code}',
+      'Mevcut: ${formatQty(part.quantityOnHand)} ${part.unit} • Eşik: ${formatQty(part.reorderLevel)}',
+    ],
+    badges: [
+      StockChip(part),
+      if (!part.isActive) const StatusBadge(icon: Icons.block, label: 'Pasif'),
+    ],
+    accent: part.isLow ? StatusColors.of(context).warning : null,
+    onTap: onTap,
   );
 }

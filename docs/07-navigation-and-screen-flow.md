@@ -8,7 +8,7 @@ Aşağıdaki 23 satır ayrı tanımlı route/destinasyondur. Formlar ve kartlar 
 | 2 Login | Oturum; herkes | e-posta/şifre, giriş, kayıt/parola linki | Auth/users → 5,3,4 | Y: düğme kilitli; B: yok; H: kimlik bilgisi mesajı |
 | 3 Register | Operator kayıt; herkes | ad/e-posta/şifre/tekrar, kayıt | Auth + users → 5/2 | Y: submit; B: ilk form; H: alan/hesap hatası |
 | 4 Forgot Password | Sıfırlama; herkes | e-posta, gönder | Auth → 2 | Y: gönderiliyor; B: form; H: genel hata |
-| 5 Dashboard | Operasyon özeti; girişli, role filtreli | metrik kartları, kısayol, son kayıt | operasyon koleksiyonları → list/detail | Y: kart placeholders; B: sıfır durum; H: yeniden yükle |
+| 5 Dashboard | Operasyon özeti; girişli, role filtreli | role göre kısayol, öncelikli ve genel metrik kartları, son kayıt | operasyon koleksiyonları → list/detail | Y: kart placeholders; B: sıfır durum; H: yeniden yükle |
 | 6 User Profile | Kendi profil; girişli | ad/iletişim, kaydet, çıkış | users/Auth → 5/23 | Y: profile load; B: profil eksik; H: yükle/kaydet hatası |
 | 7 User Management | Kullanıcı yönet; Admin; Manager sadece atama için sınırlı seçim | arama, filtre, aktif rozeti, kullanıcı aç | users → 8/17 | Y: liste; B: eşleşme yok; H: Rules/query hatası |
 | 8 User Detail/Edit | Profil/rol/deaktivasyon; Admin | kullanıcı alanları, rol seçimi, confirm | users,roles → 7 | Y: detay; B: bulunamadı; H: yetki/validation |
@@ -16,7 +16,7 @@ Aşağıdaki 23 satır ayrı tanımlı route/destinasyondur. Formlar ve kartlar 
 | 10 Machine List | Makine bul; tüm girişli, kapsam | arama, fabrika/hat/durum filtresi | machines,lines,categories → 11/12 | Y: liste; B: kayıt yok; H: query/izin |
 | 11 Machine Detail | Makine ve ilişkili işler; tüm uygun rol | durum/konum kartı, arıza/geçmiş tabı | machines,faults,work,maintenance → 15/17/19 | Y: detay; B: ilgili geçmiş boş; H: yükleme |
 | 12 Machine Create/Edit | Varlık düzenle; Admin/Manager | doğrulamalı alanlar, hat/kategori seçim, aktiflik | machines,lines,categories → 11/10 | Y: save; B: form; H: alan/unique/permission |
-| 13 Fault Report List | Arızaları izle; Admin/Manager tüm, Operator own, Tech ilgili | filtre, durum/öncelik, yeni bildirim | fault_reports,machines → 14/15 | Y: liste; B: role göre boş; H: query/izin |
+| 13 Fault Report List | Arızaları izle; Admin/Manager tüm, Operator own, Tech ilgili | filtre, durum/öncelik, yeni bildirim; teknisyen menüsünde yer almaz (arızaları iş emrinden izler) | fault_reports,machines → 14/15 | Y: liste; B: role göre boş; H: query/izin |
 | 14 Fault Report Create | Arıza bildir; Operator, Manager | makine seç, başlık/açıklama/öncelik, gönder | fault_reports,machines → 15 | Y: submit; B: form; H: makine/Rules/network |
 | 15 Fault Report Detail | Durum ve iş bağlantısı; ilgili roller | açıklama, durum geçmiş özeti, iş emri aksiyonu | fault_reports,work_orders → 17 | Y: read; B: yok/erişim kapsamı; H: yetki |
 | 16 Work Order List | İşleri yönet; Admin/Manager all, Tech assigned | filtre, atama/durum, yeni iş | work_orders,users,machines → 17 | Y: liste; B: filtreye uygun yok; H: query |

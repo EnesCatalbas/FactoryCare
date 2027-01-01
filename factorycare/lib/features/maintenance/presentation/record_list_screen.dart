@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
 import 'maintenance_widgets.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Maintenance history (read-only): Admin/Manager see all, a Technician sees
 /// their own records. Filters: machine and plan (query parameters).
@@ -85,47 +86,49 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
               );
             }
             final r = state.items[i];
-            return Card(
-              margin: const EdgeInsets.only(bottom: Spacing.sm),
-              child: Padding(
-                padding: const EdgeInsets.all(Spacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      machineLabel(
-                        ref,
-                        r.machineId,
-                        snapshot: r.machineCodeSnapshot,
+            return TimelineEntry(
+              child: Card(
+                margin: const EdgeInsets.only(bottom: Spacing.sm),
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        machineLabel(
+                          ref,
+                          r.machineId,
+                          snapshot: r.machineCodeSnapshot,
+                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      [
-                        formatStamp(r.performedAt),
-                        if (r.durationMinutes != null)
-                          '${r.durationMinutes} dk',
-                      ].join(' • '),
-                    ),
-                    const SizedBox(height: Spacing.xs),
-                    Text(r.summary),
-                    Wrap(
-                      children: [
-                        if (r.workOrderId != null)
-                          TextButton(
-                            onPressed: () =>
-                                context.go('/work-orders/${r.workOrderId}'),
-                            child: const Text('İş emri'),
-                          ),
-                        if (r.planId != null && (scope?.isStaff ?? false))
-                          TextButton(
-                            onPressed: () =>
-                                context.go('/maintenance-plans/${r.planId}'),
-                            child: const Text('Plan'),
-                          ),
-                      ],
-                    ),
-                  ],
+                      Text(
+                        [
+                          formatStamp(r.performedAt),
+                          if (r.durationMinutes != null)
+                            '${r.durationMinutes} dk',
+                        ].join(' • '),
+                      ),
+                      const SizedBox(height: Spacing.xs),
+                      Text(r.summary),
+                      Wrap(
+                        children: [
+                          if (r.workOrderId != null)
+                            TextButton(
+                              onPressed: () =>
+                                  context.go('/work-orders/${r.workOrderId}'),
+                              child: const Text('İş emri'),
+                            ),
+                          if (r.planId != null && (scope?.isStaff ?? false))
+                            TextButton(
+                              onPressed: () =>
+                                  context.go('/maintenance-plans/${r.planId}'),
+                              child: const Text('Plan'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

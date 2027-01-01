@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/text/turkish.dart';
 import '../../../core/widgets/state_views.dart';
@@ -12,6 +14,8 @@ import '../../auth/models/app_user.dart';
 import '../../maintenance/presentation/maintenance_widgets.dart';
 import '../models/user_admin.dart';
 import '../providers/user_admin_providers.dart';
+import '../../../core/widgets/filter_menu.dart';
+import '../../../core/widgets/initials_avatar.dart';
 
 /// Screen 7 — User Management (Admin only). Lists only what is needed for the
 /// job: name, role, status; contact data stays on the detail screen.
@@ -122,55 +126,34 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   onChanged: (v) => setState(() => _search = v),
                 ),
                 const SizedBox(height: Spacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        key: ValueKey('role-${f.roleId}'),
-                        isExpanded: true,
-                        initialValue: f.roleId,
-                        decoration: const InputDecoration(labelText: 'Rol'),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Tümü'),
-                          ),
-                          for (final r in RoleIds.all)
-                            DropdownMenuItem<String?>(
-                              value: r,
-                              child: Text(roleLabel(r)),
-                            ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: Spacing.sm,
+                    children: [
+                      FilterMenu<String?>(
+                        label: 'Rol',
+                        value: f.roleId,
+                        options: [
+                          (null, 'Tümü'),
+                          for (final r in RoleIds.all) (r, roleLabel(r)),
                         ],
                         onChanged: (v) =>
                             _controller.setFilters(f.copyWith(roleId: v)),
                       ),
-                    ),
-                    const SizedBox(width: Spacing.sm),
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        key: ValueKey('status-${f.status}'),
-                        isExpanded: true,
-                        initialValue: f.status,
-                        decoration: const InputDecoration(labelText: 'Durum'),
-                        items: const [
-                          DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Tümü'),
-                          ),
-                          DropdownMenuItem<String?>(
-                            value: 'active',
-                            child: Text('Aktif'),
-                          ),
-                          DropdownMenuItem<String?>(
-                            value: 'inactive',
-                            child: Text('Pasif'),
-                          ),
+                      FilterMenu<String?>(
+                        label: 'Durum',
+                        value: f.status,
+                        options: const [
+                          (null, 'Tümü'),
+                          ('active', 'Aktif'),
+                          ('inactive', 'Pasif'),
                         ],
                         onChanged: (v) =>
                             _controller.setFilters(f.copyWith(status: v)),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 if (state.error != null && state.items.isNotEmpty)
                   Padding(
@@ -200,44 +183,23 @@ class _UserTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = StatusColors.of(context);
     final active = user.isActive;
-    return Card(
-      margin: const EdgeInsets.only(bottom: Spacing.sm),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                user.displayName,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (user.jobTitle != null) Text(user.jobTitle!),
-              const SizedBox(height: Spacing.xs),
-              Wrap(
-                spacing: Spacing.sm,
-                children: [
-                  Chip(
-                    avatar: const Icon(Icons.badge_outlined, size: 18),
-                    label: Text(roleLabel(user.roleId)),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  Chip(
-                    avatar: Icon(
-                      active ? Icons.check_circle_outline : Icons.block,
-                      size: 18,
-                      color: active ? colors.success : colors.warning,
-                    ),
-                    label: Text(active ? 'Aktif' : 'Pasif'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return RecordCard(
+      title: user.displayName,
+      leading: InitialsAvatar(user.displayName),
+      lines: [?user.jobTitle],
+      badges: [
+        StatusBadge(
+          icon: Icons.badge_outlined,
+          label: roleLabel(user.roleId),
+          color: Theme.of(context).colorScheme.primary,
         ),
-      ),
+        StatusBadge(
+          icon: active ? Icons.check_circle_outline : Icons.block,
+          label: active ? 'Aktif' : 'Pasif',
+          color: active ? colors.success : colors.warning,
+        ),
+      ],
+      onTap: onTap,
     );
   }
 }

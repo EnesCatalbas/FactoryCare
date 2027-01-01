@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart' show Source;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../machines/data/machine_repository.dart';
@@ -10,6 +14,11 @@ import '../models/fault_report.dart';
 
 final faultRepositoryProvider = Provider<FaultRepository>(
   (ref) => FirestoreFaultRepository(),
+);
+
+/// Same reads from the copy on the device (see [localCopy]).
+final localFaultRepositoryProvider = Provider<FaultRepository>(
+  (ref) => FirestoreFaultRepository(null, Source.cache),
 );
 
 /// Scope of the signed-in user, or null when there is no ready session.
@@ -27,14 +36,24 @@ final faultDetailProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// Copy shown on the detail page until [faultDetailProvider] has answered.
+final localFaultProvider = FutureProvider.autoDispose
+    .family<FaultReport?, String>(
+      (ref, id) =>
+          localCopy(() => ref.read(localFaultRepositoryProvider).get(id)),
+      retry: (_, _) => null,
+    );
+
 /// Machines selectable in the create form: active ones, first [limit] by name.
 final faultMachineOptionsProvider = FutureProvider.autoDispose<List<Machine>>((
   ref,
 ) async {
+  ref.watch(sessionScopeProvider);
   const limit = 100;
   final page = await ref
       .read(machineRepositoryProvider)
       .list(const MachineFilters(), pageSize: limit);
+  if (ref.mounted) keepFor(ref);
   return page.items.where((m) => m.isActive).toList();
 }, retry: (_, _) => null);
 
@@ -71,12 +90,20 @@ final faultListProvider =
 /// from the route; there are no listeners and one query per page.
 class FaultListController extends Notifier<FaultListState> {
   int _generation = 0;
+  FaultFilters? _started;
 
   FaultRepository get _repo => ref.read(faultRepositoryProvider);
 
   @override
   FaultListState build() {
     ref.watch(faultScopeProvider);
+    // A changed role or user reloads the open page with its new scope.
+    if (_started case final filters?) {
+      _generation++;
+      Future.microtask(() {
+        if (ref.mounted) _load(filters, keep: false);
+      });
+    }
     return const FaultListState();
   }
 
@@ -87,6 +114,7 @@ class FaultListController extends Notifier<FaultListState> {
   Future<void> _load(FaultFilters filters, {required bool keep}) async {
     final scope = ref.read(faultScopeProvider);
     if (scope == null) return;
+    _started = filters;
     final gen = ++_generation;
     state = FaultListState(
       filters: filters,
@@ -100,7 +128,9 @@ class FaultListController extends Notifier<FaultListState> {
       return;
     }
     try {
-      final page = await _repo.list(scope, filters);
+      final request = _repo.list(scope, filters);
+      if (state.items.isEmpty) unawaited(_showLocal(gen, filters, scope));
+      final page = await request;
       if (gen != _generation) return;
       state = FaultListState(
         filters: filters,
@@ -111,13 +141,31 @@ class FaultListController extends Notifier<FaultListState> {
       );
     } catch (e) {
       if (gen != _generation) return;
+      final error = e is AppException ? e : mapFirestoreError(e);
       state = FaultListState(
         filters: filters,
-        items: state.items,
+        // Records the role may not read any more must not stay on screen.
+        items: error.kind == AppErrorKind.permissionDenied
+            ? const []
+            : state.items,
         loading: false,
-        error: e is AppException ? e : mapFirestoreError(e),
+        error: error,
       );
     }
+  }
+
+  /// Fills the empty first page from the local copy while the server answers.
+  Future<void> _showLocal(
+    int gen,
+    FaultFilters filters,
+    FaultScope scope,
+  ) async {
+    final page = await localCopy(
+      () async => ref.read(localFaultRepositoryProvider).list(scope, filters),
+    );
+    if (!ref.mounted || gen != _generation || page == null) return;
+    if (!state.loading || state.items.isNotEmpty || page.items.isEmpty) return;
+    state = FaultListState(filters: filters, items: page.items);
   }
 
   Future<void> loadMore() async {

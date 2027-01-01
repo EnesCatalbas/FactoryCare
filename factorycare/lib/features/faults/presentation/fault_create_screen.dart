@@ -9,6 +9,7 @@ import '../../auth/providers/auth_providers.dart';
 import '../data/fault_validation.dart';
 import '../models/fault_report.dart';
 import '../providers/fault_providers.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 14 — Fault Report Create (Operator, Manager, Admin). The reporter is
 /// the signed-in user; the status is always `open`. No attachments.
@@ -95,8 +96,8 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
         ? _machineId
         : null;
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _submit, label: 'Gönder'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -126,6 +127,7 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const FormSection('Arıza yeri'),
               DropdownButtonFormField<String>(
                 key: ValueKey('machine-$selectable-${options.length}'),
                 isExpanded: true,
@@ -156,6 +158,7 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
                 }),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Arıza bilgileri'),
               TextFormField(
                 controller: _title,
                 textInputAction: TextInputAction.next,
@@ -186,8 +189,6 @@ class _FaultCreateScreenState extends ConsumerState<FaultCreateScreen> {
                 ],
                 onChanged: (v) => setState(() => _priority = v ?? _priority),
               ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(busy: _busy, onPressed: _submit, label: 'Gönder'),
             ],
           ),
         ),

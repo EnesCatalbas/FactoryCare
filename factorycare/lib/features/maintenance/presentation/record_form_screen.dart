@@ -13,6 +13,7 @@ import '../../work_orders/providers/work_order_providers.dart';
 import '../data/maintenance_validation.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 19 — Maintenance Record. Created from a completed work order
 /// (Manager or the assigned Technician) or, by Admin/Manager, against a plan.
@@ -164,8 +165,8 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
         : null;
 
     _blocked = blocked;
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _save, label: 'Kaydı oluştur'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -279,8 +280,6 @@ class _RecordFormState extends ConsumerState<RecordFormScreen> {
                   label: const Text('Yedek parça ve stok'),
                 ),
               ),
-              const SizedBox(height: Spacing.md),
-              BusyButton(busy: _busy, onPressed: _save, label: 'Kaydı oluştur'),
             ],
           ),
         ),

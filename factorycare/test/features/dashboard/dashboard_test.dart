@@ -238,6 +238,10 @@ void main() {
     testWidgets(
       'a failed count is an error, never zero; others still load; retry works',
       (tester) async {
+        // Tall enough for the error cards and the counts below them.
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
         final dash = counts()
           ..failures[FirestoreCollections.faultReports] = const AppException(
             AppErrorKind.network,

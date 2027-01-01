@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart' show Source;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/local_copy.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../data/work_order_repository.dart';
@@ -7,6 +11,11 @@ import '../models/work_order.dart';
 
 final workOrderRepositoryProvider = Provider<WorkOrderRepository>(
   (ref) => FirestoreWorkOrderRepository(),
+);
+
+/// Same reads from the copy on the device (see [localCopy]).
+final localWorkOrderRepositoryProvider = Provider<WorkOrderRepository>(
+  (ref) => FirestoreWorkOrderRepository(null, Source.cache),
 );
 
 /// Scope of the signed-in user, or null when there is no ready session.
@@ -24,6 +33,14 @@ final workOrderDetailProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// Copy shown on the detail page until [workOrderDetailProvider] has answered.
+final localWorkOrderProvider = FutureProvider.autoDispose
+    .family<WorkOrder?, String>(
+      (ref, id) =>
+          localCopy(() => ref.read(localWorkOrderRepositoryProvider).get(id)),
+      retry: (_, _) => null,
+    );
+
 /// Work orders created from a fault (Admin/Manager and the fault's reporter).
 final faultWorkOrdersProvider = FutureProvider.autoDispose
     .family<List<WorkOrder>, String>(
@@ -33,10 +50,14 @@ final faultWorkOrdersProvider = FutureProvider.autoDispose
 
 /// Active technicians (Admin/Manager). Used for assignment and name lookup.
 final activeTechniciansProvider =
-    FutureProvider.autoDispose<List<TechnicianOption>>(
-      (ref) => ref.read(workOrderRepositoryProvider).activeTechnicians(),
-      retry: (_, _) => null,
-    );
+    FutureProvider.autoDispose<List<TechnicianOption>>((ref) async {
+      ref.watch(sessionScopeProvider);
+      final list = await ref
+          .read(workOrderRepositoryProvider)
+          .activeTechnicians();
+      if (ref.mounted) keepFor(ref);
+      return list;
+    }, retry: (_, _) => null);
 
 class WorkOrderListState {
   const WorkOrderListState({
@@ -68,12 +89,20 @@ final workOrderListProvider =
 /// Paged, filtered list; the screen calls [start] once with the route filters.
 class WorkOrderListController extends Notifier<WorkOrderListState> {
   int _generation = 0;
+  WorkOrderFilters? _started;
 
   WorkOrderRepository get _repo => ref.read(workOrderRepositoryProvider);
 
   @override
   WorkOrderListState build() {
     ref.watch(workOrderScopeProvider);
+    // A changed role or user reloads the open page with its new scope.
+    if (_started case final filters?) {
+      _generation++;
+      Future.microtask(() {
+        if (ref.mounted) _load(filters, keep: false);
+      });
+    }
     return const WorkOrderListState();
   }
 
@@ -84,6 +113,7 @@ class WorkOrderListController extends Notifier<WorkOrderListState> {
   Future<void> _load(WorkOrderFilters filters, {required bool keep}) async {
     final scope = ref.read(workOrderScopeProvider);
     if (scope == null) return;
+    _started = filters;
     final gen = ++_generation;
     state = WorkOrderListState(
       filters: filters,
@@ -97,7 +127,9 @@ class WorkOrderListController extends Notifier<WorkOrderListState> {
       return;
     }
     try {
-      final page = await _repo.list(scope, filters);
+      final request = _repo.list(scope, filters);
+      if (state.items.isEmpty) unawaited(_showLocal(gen, filters, scope));
+      final page = await request;
       if (gen != _generation) return;
       state = WorkOrderListState(
         filters: filters,
@@ -108,13 +140,32 @@ class WorkOrderListController extends Notifier<WorkOrderListState> {
       );
     } catch (e) {
       if (gen != _generation) return;
+      final error = e is AppException ? e : mapFirestoreError(e);
       state = WorkOrderListState(
         filters: filters,
-        items: state.items,
+        // Records the role may not read any more must not stay on screen.
+        items: error.kind == AppErrorKind.permissionDenied
+            ? const []
+            : state.items,
         loading: false,
-        error: e is AppException ? e : mapFirestoreError(e),
+        error: error,
       );
     }
+  }
+
+  /// Fills the empty first page from the local copy while the server answers.
+  Future<void> _showLocal(
+    int gen,
+    WorkOrderFilters filters,
+    WorkOrderScope scope,
+  ) async {
+    final page = await localCopy(
+      () async =>
+          ref.read(localWorkOrderRepositoryProvider).list(scope, filters),
+    );
+    if (!ref.mounted || gen != _generation || page == null) return;
+    if (!state.loading || state.items.isNotEmpty || page.items.isEmpty) return;
+    state = WorkOrderListState(filters: filters, items: page.items);
   }
 
   Future<void> loadMore() async {

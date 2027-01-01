@@ -38,9 +38,17 @@ abstract interface class UserAdminRepository {
 }
 
 class FirestoreUserAdminRepository implements UserAdminRepository {
-  FirestoreUserAdminRepository([this._firestore]);
+  FirestoreUserAdminRepository([
+    this._firestore,
+    this.source = Source.serverAndCache,
+  ]);
 
   final FirebaseFirestore? _firestore;
+
+  /// Where lists and single records are read from; the local copy is only ever
+  /// used through a repository created with [Source.cache].
+  final Source source;
+  GetOptions get _read => GetOptions(source: source);
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _users =>
       _db.collection(FirestoreCollections.users);
@@ -65,7 +73,7 @@ class FirestoreUserAdminRepository implements UserAdminRepository {
       }
       q = q.orderBy('displayName').limit(pageSize);
       if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-      final snap = await q.get();
+      final snap = await q.get(_read);
       return Paged(
         items: [for (final d in snap.docs) ?AppUser.tryParse(d.id, d.data())],
         cursor: snap.docs.isEmpty ? null : snap.docs.last,

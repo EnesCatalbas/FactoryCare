@@ -11,6 +11,8 @@
 ## Kayıt ve profil
 Firebase Auth e-posta/şifre kullanır. Public registration açıktır; Auth UID ile aynı ID’deki `users` belge oluşturulurken Rules sadece `roleId == operator`, `status == active` ve sahibin UID’sini kabul eder. İstemciden gönderilen Admin/Manager/Technician rolü reddedilir. Kullanıcı kendi `roleId`, `status`, `departmentId`, `factoryId` alanlarını değiştiremez. Parola sıfırlama Auth üzerinden; hata mesajları kullanıcıya güvenli ve genel olmalıdır.
 
+Oturumu açık kalmış kullanıcı uygulamayı açtığında, cihazdaki profil kopyası geçerli rol ve `active` durumundaysa arayüz onunla açılır. Sunucudaki profil aynı anda okunur: devre dışı, eksik veya reddedilen profil oturumu kapatır, değişen rol hemen uygulanır; bağlantı yoksa kopya geçerli kalır. Yeni girişte her zaman sunucu beklenir. Bu yalnız arayüz hızıdır; Rules kopyayı kullanmaz, her okuma ve yazmada sunucudaki rolü denetler.
+
 ## Erişim matrisi
 | Kaynak/işlem | Admin | Manager | Technician | Operator |
 |---|---|---|---|---|

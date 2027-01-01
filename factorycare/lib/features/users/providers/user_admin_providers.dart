@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Source;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/firebase/firestore_collections.dart';
@@ -9,6 +10,11 @@ import '../models/user_admin.dart';
 
 final userAdminRepositoryProvider = Provider<UserAdminRepository>(
   (ref) => FirestoreUserAdminRepository(),
+);
+
+/// Same reads from the copy on the device.
+final localUserAdminRepositoryProvider = Provider<UserAdminRepository>(
+  (ref) => FirestoreUserAdminRepository(null, Source.cache),
 );
 
 /// True only for an Admin session (UX guard; Rules enforce).
@@ -41,6 +47,9 @@ class UserListController extends PagedController<AppUser, UserFilters> {
   @override
   Future<Paged<AppUser>> fetch(UserFilters f, Object? cursor) =>
       ref.read(userAdminRepositoryProvider).listUsers(f, cursor: cursor);
+  @override
+  Future<Paged<AppUser>?> fetchLocal(UserFilters filters) =>
+      ref.read(localUserAdminRepositoryProvider).listUsers(filters);
 }
 
 final userListProvider =

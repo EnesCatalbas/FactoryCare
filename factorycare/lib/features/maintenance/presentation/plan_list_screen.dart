@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/app_theme.dart';
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../models/maintenance.dart';
 import '../providers/maintenance_providers.dart';
 import 'maintenance_widgets.dart';
+import '../../../core/widgets/filter_menu.dart';
 
 /// Screen 18 — Maintenance Plans. Admin/Manager manage; Technician reads.
 class PlanListScreen extends ConsumerStatefulWidget {
@@ -120,30 +123,19 @@ class _PlanListScreenState extends ConsumerState<PlanListScreen> {
               ),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          key: ValueKey('status-${f.status}-${f.dueOnly}'),
-                          initialValue: f.dueOnly
-                              ? 'due'
-                              : (f.status?.value ?? 'all'),
-                          decoration: const InputDecoration(labelText: 'Durum'),
-                          items: [
-                            const DropdownMenuItem(
-                              value: 'all',
-                              child: Text('Tümü'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'due',
-                              child: Text('Vadesi gelen'),
-                            ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: Spacing.sm,
+                      children: [
+                        FilterMenu<String>(
+                          label: 'Durum',
+                          value: f.dueOnly ? 'due' : (f.status?.value ?? 'all'),
+                          options: [
+                            ('all', 'Tümü'),
+                            ('due', 'Vadesi gelen'),
                             for (final s in PlanStatus.values)
-                              DropdownMenuItem(
-                                value: s.value,
-                                child: Text(s.label),
-                              ),
+                              (s.value, s.label),
                           ],
                           onChanged: (v) => _controller.setFilters(
                             f.copyWith(
@@ -154,15 +146,14 @@ class _PlanListScreenState extends ConsumerState<PlanListScreen> {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: Spacing.sm),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            context.go('/maintenance-plans/records'),
-                        icon: const Icon(Icons.history),
-                        label: const Text('Bakım geçmişi'),
-                      ),
-                    ],
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              context.go('/maintenance-plans/records'),
+                          icon: const Icon(Icons.history),
+                          label: const Text('Bakım geçmişi'),
+                        ),
+                      ],
+                    ),
                   ),
                   if (f.machineId != null)
                     Align(
@@ -207,26 +198,14 @@ class _PlanTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: Spacing.sm),
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(plan.name, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: Spacing.xs),
-            Text(machine),
-            Text(
-              'Her ${plan.intervalDays} günde • Sonraki: ${formatDay(plan.nextDueAt)}${due ? ' (vadesi geldi)' : ''}',
-            ),
-            const SizedBox(height: Spacing.xs),
-            PlanStatusChip(plan.status),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => RecordCard(
+    title: plan.name,
+    lines: [
+      machine,
+      'Her ${plan.intervalDays} günde • Sonraki: ${formatDay(plan.nextDueAt)}${due ? ' (vadesi geldi)' : ''}',
+    ],
+    badges: [PlanStatusChip(plan.status)],
+    accent: due ? StatusColors.of(context).warning : null,
+    onTap: onTap,
   );
 }

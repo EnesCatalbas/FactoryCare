@@ -12,6 +12,7 @@ import '../data/work_order_validation.dart';
 import '../models/work_order.dart';
 import '../providers/work_order_providers.dart';
 import 'work_order_chips.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 String _date(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
@@ -153,8 +154,12 @@ class _CreateState extends ConsumerState<WorkOrderCreateScreen> {
     final techOptions = technicians.value ?? const <TechnicianOption>[];
 
     final loadError = fault?.error;
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(
+        busy: _busy,
+        onPressed: () => _submit(openDuplicates.isNotEmpty),
+        label: 'Oluştur',
+      ),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -273,6 +278,7 @@ class _CreateState extends ConsumerState<WorkOrderCreateScreen> {
                       }),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('İş tanımı'),
               TextFormField(
                 controller: _title,
                 decoration: const InputDecoration(labelText: 'Başlık *'),
@@ -303,6 +309,7 @@ class _CreateState extends ConsumerState<WorkOrderCreateScreen> {
                 onChanged: (v) => setState(() => _priority = v ?? _priority),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Atama ve termin'),
               DropdownButtonFormField<String?>(
                 isExpanded: true,
                 key: ValueKey('tech-$_technicianId-${techOptions.length}'),
@@ -344,12 +351,6 @@ class _CreateState extends ConsumerState<WorkOrderCreateScreen> {
                     child: Text(_dueAt == null ? 'Seçilmedi' : _date(_dueAt!)),
                   ),
                 ),
-              ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(
-                busy: _busy,
-                onPressed: () => _submit(openDuplicates.isNotEmpty),
-                label: 'Oluştur',
               ),
             ],
           ),

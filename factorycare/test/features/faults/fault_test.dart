@@ -14,6 +14,8 @@ import '../../support/fake_fault_repository.dart';
 import '../../support/fake_machine_repositories.dart';
 import '../../support/pump_app.dart';
 
+import 'package:factorycare/core/widgets/filter_menu.dart';
+
 void useTall(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 1.0;
@@ -162,7 +164,7 @@ void main() {
       expect(find.text('Kritik iş'), findsOneWidget);
 
       await tester.tap(
-        find.widgetWithText(DropdownButtonFormField<FaultPriority?>, 'Tümü'),
+        find.widgetWithText(FilterMenu<FaultPriority?>, 'Öncelik: Tümü'),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kritik').last);
@@ -537,6 +539,7 @@ void main() {
     });
 
     testWidgets('terminal reports offer no triage', (tester) async {
+      useTall(tester);
       final faults = FakeFaultRepository(
         faults: [
           sampleFault(
@@ -560,6 +563,7 @@ void main() {
     testWidgets(
       'manager navigates to the work-order flow with the fault as source',
       (tester) async {
+        useTall(tester);
         final faults = FakeFaultRepository(
           faults: [sampleFault('a', reporter: 'x')],
         );

@@ -15,6 +15,13 @@ class MaintenanceScope {
   final String uid;
   final String roleId;
 
+  /// Equal scopes must not reload lists (e.g. after a profile name change).
+  @override
+  bool operator ==(Object other) =>
+      other is MaintenanceScope && other.uid == uid && other.roleId == roleId;
+  @override
+  int get hashCode => Object.hash(uid, roleId);
+
   bool get isStaff =>
       roleId == RoleIds.admin || roleId == RoleIds.maintenanceManager;
   bool get isTechnician => roleId == RoleIds.technician;
@@ -70,9 +77,17 @@ abstract interface class MaintenanceRepository {
 }
 
 class FirestoreMaintenanceRepository implements MaintenanceRepository {
-  FirestoreMaintenanceRepository([this._firestore]);
+  FirestoreMaintenanceRepository([
+    this._firestore,
+    this.source = Source.serverAndCache,
+  ]);
 
   final FirebaseFirestore? _firestore;
+
+  /// Where lists and single records are read from; the local copy is only ever
+  /// used through a repository created with [Source.cache].
+  final Source source;
+  GetOptions get _read => GetOptions(source: source);
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _plans =>
       _db.collection(FirestoreCollections.maintenancePlans);
@@ -99,7 +114,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
       }
       q = q.orderBy('nextDueAt').limit(pageSize);
       if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-      final snap = await q.get();
+      final snap = await q.get(_read);
       return Paged(
         items: [
           for (final d in snap.docs) ?MaintenancePlan.tryParse(d.id, d.data()),
@@ -115,7 +130,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
   @override
   Future<MaintenancePlan?> getPlan(String id) async {
     try {
-      final doc = await _plans.doc(id).get();
+      final doc = await _plans.doc(id).get(_read);
       return doc.exists ? MaintenancePlan.tryParse(doc.id, doc.data()) : null;
     } catch (e) {
       throw mapFirestoreError(e);
@@ -272,7 +287,7 @@ class FirestoreMaintenanceRepository implements MaintenanceRepository {
       }
       q = q.orderBy('performedAt', descending: true).limit(pageSize);
       if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-      final snap = await q.get();
+      final snap = await q.get(_read);
       return Paged(
         items: [
           for (final d in snap.docs)

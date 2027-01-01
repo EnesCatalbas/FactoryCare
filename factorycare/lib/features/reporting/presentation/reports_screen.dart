@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
@@ -378,29 +379,12 @@ class _RecordTile extends StatelessWidget {
       ),
       _ => ('', const <String>[], const <Widget>[], '/reports'),
     };
-    return Card(
-      margin: const EdgeInsets.only(bottom: Spacing.sm),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        // push: Back returns to the report with its filters.
-        onTap: () => context.push(route),
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(details.join(' • ')),
-              if (chips.isNotEmpty) Wrap(spacing: Spacing.sm, children: chips),
-            ],
-          ),
-        ),
-      ),
+    return RecordCard(
+      title: title,
+      lines: [details.join(' • ')],
+      badges: chips,
+      // push: Back returns to the report with its filters.
+      onTap: () => context.push(route),
     );
   }
 }

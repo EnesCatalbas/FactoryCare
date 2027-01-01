@@ -91,7 +91,16 @@ class _MovementListScreenState extends ConsumerState<MovementListScreen> {
             return Card(
               margin: const EdgeInsets.only(bottom: Spacing.sm),
               child: ListTile(
-                leading: Icon(m.type.icon),
+                leading: CircleAvatar(
+                  backgroundColor: movementColor(
+                    context,
+                    m.type,
+                  ).withValues(alpha: 0.12),
+                  child: Icon(
+                    m.type.icon,
+                    color: movementColor(context, m.type),
+                  ),
+                ),
                 title: Text(labels?[m.sparePartId] ?? 'Yedek parça'),
                 subtitle: Text(
                   [

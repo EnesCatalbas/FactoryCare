@@ -48,3 +48,5 @@ Parolalar yazılırken görünmez ve kaydedilmez. Yarıda kesilirse aynı `--see
 firebase emulators:exec --only auth,firestore --project demo-factorycare "node --test firestore-tests/demo-seed/emulator-check.mjs"
 ```
 Test; yanlış rolü, yarıda kesilmeyi, ikinci çalıştırmayı, referansları, stok bakiyelerini ve rol kapsamlarını denetler. `integration_test/demo_data_test.dart` aynı veriyi Android'de her rolle açar: APK'yı `firebase-setup.md` §3'teki gibi bu hedefle derleyin, emülatör komutunda önce `DEMO_KEEP=1` ile bu testi, ardından `flutter drive` komutunu çalıştırın.
+
+`integration_test/performance_test.dart` aynı veriyle her sayfanın açılış süresini ölçer ve `PERF <sayfa> <1.> <2.> <3. açılış>` (ms) yazar; aynı yöntemle çalıştırılır. Mobil ağ gecikmesi için 8085 önüne gecikmeli bir TCP ara sunucusu koyup derlemede `--dart-define=FIRESTORE_PORT=<port>` verin. Süreler debug derlemeye aittir; sürümleri yalnız aynı, ısınmış cihazda karşılaştırın.

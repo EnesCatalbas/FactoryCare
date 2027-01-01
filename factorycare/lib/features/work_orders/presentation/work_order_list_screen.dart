@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../faults/models/fault_report.dart';
@@ -10,6 +11,8 @@ import '../../faults/presentation/fault_chips.dart';
 import '../models/work_order.dart';
 import '../providers/work_order_providers.dart';
 import 'work_order_chips.dart';
+import '../../../core/widgets/filter_menu.dart';
+import '../../../core/widgets/status_badge.dart';
 
 /// Screen 16 — Work Order List. Admin/Manager see all; a Technician sees only
 /// their assignments.
@@ -120,30 +123,21 @@ class _WorkOrderListScreenState extends ConsumerState<WorkOrderListScreen> {
               ),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          key: ValueKey('status-${f.status}-${f.activeOnly}'),
-                          initialValue: f.activeOnly
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: Spacing.sm,
+                      children: [
+                        FilterMenu<String>(
+                          label: 'Durum',
+                          value: f.activeOnly
                               ? 'active'
                               : (f.status?.value ?? 'all'),
-                          decoration: const InputDecoration(labelText: 'Durum'),
-                          items: [
-                            const DropdownMenuItem(
-                              value: 'all',
-                              child: Text('Tümü'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'active',
-                              child: Text('Aktif (bitmemiş)'),
-                            ),
+                          options: [
+                            ('all', 'Tümü'),
+                            ('active', 'Aktif (bitmemiş)'),
                             for (final s in WorkOrderStatus.values)
-                              DropdownMenuItem(
-                                value: s.value,
-                                child: Text(s.label),
-                              ),
+                              (s.value, s.label),
                           ],
                           onChanged: (v) => _controller.setFilters(
                             f.copyWith(
@@ -154,29 +148,18 @@ class _WorkOrderListScreenState extends ConsumerState<WorkOrderListScreen> {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: Spacing.sm),
-                      Expanded(
-                        child: DropdownButtonFormField<FaultPriority?>(
-                          isExpanded: true,
-                          key: ValueKey('priority-${f.priority}'),
-                          initialValue: f.priority,
-                          decoration: const InputDecoration(
-                            labelText: 'Öncelik',
-                          ),
-                          items: [
-                            const DropdownMenuItem(
-                              value: null,
-                              child: Text('Tümü'),
-                            ),
-                            for (final p in FaultPriority.values)
-                              DropdownMenuItem(value: p, child: Text(p.label)),
+                        FilterMenu<FaultPriority?>(
+                          label: 'Öncelik',
+                          value: f.priority,
+                          options: [
+                            (null, 'Tümü'),
+                            for (final p in FaultPriority.values) (p, p.label),
                           ],
                           onChanged: (v) =>
                               _controller.setFilters(f.copyWith(priority: v)),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   if (f.machineId != null)
                     Align(
@@ -249,31 +232,24 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final due = order.dueAt == null
         ? null
-        : 'Termin: ${formatDateTime(order.dueAt!).substring(0, 10)}${order.isOverdue ? ' (gecikmiş)' : ''}';
-    return Card(
-      margin: const EdgeInsets.only(bottom: Spacing.sm),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(order.title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: Spacing.xs),
-              Text([?order.machineCodeSnapshot, ?due].join(' • ')),
-              const SizedBox(height: Spacing.xs),
-              Wrap(
-                spacing: Spacing.sm,
-                children: [
-                  WorkOrderStatusChip(order.status),
-                  FaultPriorityChip(order.priority),
-                ],
-              ),
-            ],
+        : 'Termin: ${formatDateTime(order.dueAt!).substring(0, 10)}';
+    return RecordCard(
+      title: order.title,
+      lines: [
+        [?order.machineCodeSnapshot, ?due].join(' • '),
+      ],
+      badges: [
+        WorkOrderStatusChip(order.status),
+        FaultPriorityChip(order.priority),
+        if (order.isOverdue)
+          StatusBadge(
+            icon: Icons.schedule,
+            label: 'Gecikmiş',
+            color: Theme.of(context).colorScheme.error,
           ),
-        ),
-      ),
+      ],
+      accent: faultPriorityColor(context, order.priority),
+      onTap: onTap,
     );
   }
 }

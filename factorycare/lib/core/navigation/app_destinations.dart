@@ -12,6 +12,7 @@ class AppDestination {
     required this.icon,
     required this.roles,
     this.primary = false,
+    this.hiddenFor = const {},
   });
 
   final String route;
@@ -21,6 +22,10 @@ class AppDestination {
 
   /// Shown in the bottom bar (otherwise only in the drawer).
   final bool primary;
+
+  /// Roles that may open the route but get no menu entry for it, because the
+  /// screen has nothing to list for them.
+  final Set<String> hiddenFor;
 
   bool visibleTo(String roleId) => roles.contains(roleId);
 
@@ -61,6 +66,8 @@ abstract final class AppDestinations {
     icon: Icons.report_problem_outlined,
     roles: _all,
     primary: true,
+    // Technicians follow faults through their work orders.
+    hiddenFor: {RoleIds.technician},
   );
   static const workOrders = AppDestination(
     route: '/work-orders',
@@ -125,8 +132,9 @@ abstract final class AppDestinations {
     roles,
   ];
 
-  static List<AppDestination> forRole(String roleId) =>
-      all.where((d) => d.visibleTo(roleId)).toList(growable: false);
+  static List<AppDestination> forRole(String roleId) => all
+      .where((d) => d.visibleTo(roleId) && !d.hiddenFor.contains(roleId))
+      .toList(growable: false);
 
   static List<AppDestination> primaryForRole(String roleId) =>
       forRole(roleId).where((d) => d.primary).toList(growable: false);

@@ -71,10 +71,18 @@ abstract interface class MachineRepository {
 }
 
 class FirestoreMachineRepository implements MachineRepository {
-  FirestoreMachineRepository({this._firestore, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  FirestoreMachineRepository({
+    this._firestore,
+    this.source = Source.serverAndCache,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final FirebaseFirestore? _firestore;
+
+  /// Where lists and single records are read from; the local copy is only ever
+  /// used through a repository created with [Source.cache].
+  final Source source;
+  GetOptions get _read => GetOptions(source: source);
   final DateTime Function() _clock;
 
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
@@ -108,7 +116,7 @@ class FirestoreMachineRepository implements MachineRepository {
     if (f.status != null) q = q.where('status', isEqualTo: f.status!.value);
     q = q.orderBy('name').limit(pageSize);
     if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-    final snap = await q.get();
+    final snap = await q.get(_read);
     return MachinePage(
       items: _parse(snap.docs),
       cursor: snap.docs.isEmpty ? null : snap.docs.last,
@@ -166,7 +174,7 @@ class FirestoreMachineRepository implements MachineRepository {
   @override
   Future<Machine?> get(String id) async {
     try {
-      final doc = await _machines.doc(id).get();
+      final doc = await _machines.doc(id).get(_read);
       return doc.exists ? Machine.tryParse(doc.id, doc.data()) : null;
     } catch (e) {
       throw mapFirestoreError(e);

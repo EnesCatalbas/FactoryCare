@@ -10,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import '../../support/fake_machine_repositories.dart';
 import '../../support/pump_app.dart';
 
+import 'package:factorycare/core/widgets/filter_menu.dart';
+
 /// Tall viewport so the whole form is built and tappable without scrolling.
 void useTall(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2600);
@@ -110,7 +112,7 @@ void main() {
 
       repo.listedFilters.clear();
       await tester.tap(
-        find.widgetWithText(DropdownButtonFormField<MachineStatus?>, 'Tümü'),
+        find.widgetWithText(FilterMenu<MachineStatus?>, 'Durum: Tümü'),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hizmet dışı').last);

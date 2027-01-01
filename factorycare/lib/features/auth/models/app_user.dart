@@ -96,6 +96,18 @@ class AppUser {
   static AppUser? fromSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) =>
       snap.exists ? tryParse(snap.id, snap.data()) : null;
 
+  /// True when nothing the app shows or decides on differs.
+  bool sameAs(AppUser o) =>
+      uid == o.uid &&
+      displayName == o.displayName &&
+      email == o.email &&
+      roleId == o.roleId &&
+      status == o.status &&
+      departmentId == o.departmentId &&
+      factoryId == o.factoryId &&
+      phone == o.phone &&
+      jobTitle == o.jobTitle;
+
   AppUser copyWithProfile({
     required String displayName,
     String? phone,

@@ -45,9 +45,17 @@ abstract interface class InventoryRepository {
 }
 
 class FirestoreInventoryRepository implements InventoryRepository {
-  FirestoreInventoryRepository([this._firestore]);
+  FirestoreInventoryRepository([
+    this._firestore,
+    this.source = Source.serverAndCache,
+  ]);
 
   final FirebaseFirestore? _firestore;
+
+  /// Where lists and single records are read from; the local copy is only ever
+  /// used through a repository created with [Source.cache].
+  final Source source;
+  GetOptions get _read => GetOptions(source: source);
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _parts =>
       _db.collection(FirestoreCollections.spareParts);
@@ -59,7 +67,7 @@ class FirestoreInventoryRepository implements InventoryRepository {
   @override
   Future<List<SparePart>> listParts({int limit = 200}) async {
     try {
-      final snap = await _parts.orderBy('name').limit(limit).get();
+      final snap = await _parts.orderBy('name').limit(limit).get(_read);
       return [for (final d in snap.docs) ?SparePart.tryParse(d.id, d.data())];
     } catch (e) {
       throw mapFirestoreError(e);
@@ -69,7 +77,7 @@ class FirestoreInventoryRepository implements InventoryRepository {
   @override
   Future<SparePart?> getPart(String id) async {
     try {
-      final doc = await _parts.doc(id).get();
+      final doc = await _parts.doc(id).get(_read);
       return doc.exists ? SparePart.tryParse(doc.id, doc.data()) : null;
     } catch (e) {
       throw mapFirestoreError(e);
@@ -236,7 +244,7 @@ class FirestoreInventoryRepository implements InventoryRepository {
       }
       q = q.orderBy('occurredAt', descending: true).limit(pageSize);
       if (cursor is DocumentSnapshot) q = q.startAfterDocument(cursor);
-      final snap = await q.get();
+      final snap = await q.get(_read);
       return Paged(
         items: [
           for (final d in snap.docs) ?StockMovement.tryParse(d.id, d.data()),

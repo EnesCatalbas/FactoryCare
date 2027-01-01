@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../core/errors/app_exception.dart';
 import '../models/dashboard_metric.dart';
+import '../../../app/app_theme.dart';
 
 /// One dashboard indicator. A failed count shows an error (with retry) and is
 /// never rendered as zero; zero is a real, labelled value.
@@ -14,6 +15,7 @@ class MetricCard extends StatelessWidget {
     required this.value,
     required this.onTap,
     required this.onRetry,
+    this.emphasized = false,
   });
 
   final DashboardMetric metric;
@@ -21,10 +23,35 @@ class MetricCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRetry;
 
+  /// Urgent metrics get a larger number and, when above zero, their own color.
+  final bool emphasized;
+
+  /// Null when there is nothing to draw attention to.
+  Color? _alertColor(BuildContext context) {
+    if (!emphasized || (value.value?.count ?? 0) == 0) return null;
+    return switch (metric) {
+      DashboardMetric.criticalFaults => Theme.of(context).colorScheme.error,
+      _ => StatusColors.of(context).warning,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final alert = _alertColor(context);
     return Card(
+      color: alert == null
+          ? null
+          : Color.alphaBlend(
+              alert.withValues(alpha: 0.07),
+              theme.colorScheme.surfaceContainerLow,
+            ),
+      shape: alert == null
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.card),
+              side: BorderSide(color: alert, width: 1.5),
+            ),
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
       child: InkWell(
@@ -37,7 +64,7 @@ class MetricCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(metric.icon, color: theme.colorScheme.primary),
+                  Icon(metric.icon, color: alert ?? theme.colorScheme.primary),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
@@ -108,7 +135,17 @@ class MetricCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$count', style: theme.textTheme.headlineMedium),
+        Text(
+          '$count',
+          style:
+              (emphasized
+                      ? theme.textTheme.displaySmall
+                      : theme.textTheme.headlineMedium)
+                  ?.copyWith(
+                    color: _alertColor(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+        ),
         if (count == 0) Text('Kayıt yok', style: theme.textTheme.bodySmall),
       ],
     );

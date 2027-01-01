@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/auth_providers.dart';
+import '../../../core/widgets/brand.dart';
+import '../../../core/widgets/initials_avatar.dart';
 
 /// Screen 23 — Settings: account summary, app information and sign-out.
 class SettingsScreen extends ConsumerWidget {
@@ -23,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(
-            leading: const Icon(Icons.person_outline),
+            leading: InitialsAvatar(user.displayName),
             title: Text(user.displayName),
             subtitle: Text('${user.email}\n${user.roleLabel}'),
             isThreeLine: true,
@@ -32,7 +34,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(),
           const ListTile(
-            leading: Icon(Icons.info_outline),
+            leading: BrandEmblem(size: 32),
             title: Text('FactoryCare'),
             subtitle: Text('Fabrika bakım ve arıza yönetimi • Sürüm 1.0.0'),
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/brand.dart';
+
 /// Centered, scrollable, width-limited page used by the public auth screens.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({super.key, required this.title, required this.children});
@@ -20,11 +22,7 @@ class AuthScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.precision_manufacturing,
-                    size: 56,
-                    color: theme.colorScheme.primary,
-                  ),
+                  const Center(child: BrandEmblem(size: 72)),
                   const SizedBox(height: 8),
                   Text(
                     'FactoryCare',

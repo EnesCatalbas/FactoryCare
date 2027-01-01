@@ -12,6 +12,7 @@ import '../../work_orders/providers/work_order_providers.dart';
 import '../data/inventory_validation.dart';
 import '../models/inventory.dart';
 import '../providers/inventory_providers.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 21 — Stock Movement. Admin/Manager: in / out / adjustment.
 /// Assigned Technician: consumption (out) from their work order only.
@@ -187,8 +188,12 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                   order.status != WorkOrderStatus.completed
             : order.status == WorkOrderStatus.cancelled);
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(
+        busy: _busy,
+        onPressed: blockedOrder ? () {} : () => _save(selected),
+        label: 'Hareketi kaydet',
+      ),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -231,6 +236,7 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                 DropdownButtonFormField<MovementType>(
                   key: ValueKey('type-$_type'),
                   initialValue: _type,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Hareket türü *',
                   ),
@@ -362,12 +368,6 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
               const SizedBox(height: Spacing.sm),
               const Text(
                 'Kayıtlı hareketler değiştirilemez veya silinemez; hata varsa ters yönde düzeltme hareketi yapılır.',
-              ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(
-                busy: _busy,
-                onPressed: blockedOrder ? () {} : () => _save(selected),
-                label: 'Hareketi kaydet',
               ),
             ],
           ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/spacing.dart';
+import '../../../core/widgets/record_card.dart';
 import '../../../core/widgets/feedback_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/providers/auth_providers.dart';
@@ -13,6 +14,7 @@ import '../models/machine.dart';
 import '../models/reference_item.dart';
 import '../providers/machine_providers.dart';
 import 'machine_status_chip.dart';
+import '../../../core/widgets/filter_menu.dart';
 
 /// Screen 10 — Machine List: search, line/status filters, paged list.
 class MachineListScreen extends ConsumerStatefulWidget {
@@ -159,57 +161,37 @@ class _MachineListScreenState extends ConsumerState<MachineListScreen> {
                   },
                 ),
                 const SizedBox(height: Spacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        isExpanded: true,
-                        initialValue:
-                            lines.any((l) => l.id == state.filters.lineId)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: Spacing.sm,
+                    children: [
+                      FilterMenu<String?>(
+                        label: 'Üretim hattı',
+                        value: lines.any((l) => l.id == state.filters.lineId)
                             ? state.filters.lineId
                             : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Üretim hattı',
-                        ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('Tümü'),
-                          ),
-                          for (final l in lines)
-                            DropdownMenuItem(
-                              value: l.id,
-                              child: Text(
-                                l.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                        options: [
+                          (null, 'Tümü'),
+                          for (final l in lines) (l.id, l.name),
                         ],
                         onChanged: (v) => _controller.setFilters(
                           state.filters.copyWith(lineId: v),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: Spacing.sm),
-                    Expanded(
-                      child: DropdownButtonFormField<MachineStatus?>(
-                        isExpanded: true,
-                        initialValue: state.filters.status,
-                        decoration: const InputDecoration(labelText: 'Durum'),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('Tümü'),
-                          ),
-                          for (final s in MachineStatus.values)
-                            DropdownMenuItem(value: s, child: Text(s.label)),
+                      FilterMenu<MachineStatus?>(
+                        label: 'Durum',
+                        value: state.filters.status,
+                        options: [
+                          (null, 'Tümü'),
+                          for (final s in MachineStatus.values) (s, s.label),
                         ],
                         onChanged: (v) => _controller.setFilters(
                           state.filters.copyWith(status: v),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 if (catalog.hasError)
                   Padding(
@@ -307,15 +289,12 @@ class _MachineTile extends StatelessWidget {
     final location = catalog?.lineLocation(machine.productionLineId);
     final category = catalog?.category(machine.categoryId)?.name;
     final details = [machine.code, ?location, ?category].join(' • ');
-    return Card(
-      margin: const EdgeInsets.only(bottom: Spacing.sm),
-      child: ListTile(
-        onTap: onTap,
-        title: Text(machine.name),
-        subtitle: Text(details),
-        trailing: MachineStatusChip(machine.status),
-        isThreeLine: false,
-      ),
+    return RecordCard(
+      title: machine.name,
+      lines: [details],
+      badges: [MachineStatusChip(machine.status)],
+      accent: machineStatusColor(context, machine.status),
+      onTap: onTap,
     );
   }
 }

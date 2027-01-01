@@ -12,7 +12,9 @@ import '../../auth/providers/auth_providers.dart';
 import '../../machines/providers/machine_providers.dart';
 import '../data/user_admin_validation.dart';
 import '../models/user_admin.dart';
+import '../../work_orders/providers/work_order_providers.dart';
 import '../providers/user_admin_providers.dart';
+import '../../../core/widgets/detail_widgets.dart';
 
 /// Screen 8 (edit) — Admin assigns one of the four roles, activates/deactivates
 /// and edits allowed profile fields. Email never changes.
@@ -153,6 +155,7 @@ class _FormState extends ConsumerState<_Form> {
             expectedUpdatedAt: u.updatedAt,
           );
       ref.invalidate(userDetailProvider(u.uid));
+      ref.invalidate(activeTechniciansProvider);
       if (mounted) {
         showSuccessSnackBar(context, 'Kullanıcı güncellendi.');
         context.go('/users/${u.uid}');
@@ -178,8 +181,8 @@ class _FormState extends ConsumerState<_Form> {
     final factories = catalog?.factories ?? const [];
     final departments = catalog?.departments ?? const [];
 
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.md),
+    return ActionBarLayout(
+      action: BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -216,6 +219,7 @@ class _FormState extends ConsumerState<_Form> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const FormSection('Kişisel bilgiler'),
               TextFormField(
                 controller: _name,
                 decoration: const InputDecoration(labelText: 'Ad soyad *'),
@@ -237,6 +241,7 @@ class _FormState extends ConsumerState<_Form> {
                 validator: (v) => _check('phone', UserValidators.phone(v)),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Organizasyon'),
               DropdownButtonFormField<String?>(
                 key: ValueKey('factory-$_factoryId-${factories.length}'),
                 isExpanded: true,
@@ -279,6 +284,7 @@ class _FormState extends ConsumerState<_Form> {
                 onChanged: (v) => setState(() => _departmentId = v),
               ),
               const SizedBox(height: Spacing.md),
+              const FormSection('Yetki'),
               DropdownButtonFormField<String>(
                 key: ValueKey('role-$_roleId'),
                 isExpanded: true,
@@ -308,8 +314,6 @@ class _FormState extends ConsumerState<_Form> {
                 value: _active,
                 onChanged: isSelf ? null : (v) => setState(() => _active = v),
               ),
-              const SizedBox(height: Spacing.lg),
-              BusyButton(busy: _busy, onPressed: _save, label: 'Kaydet'),
             ],
           ),
         ),
