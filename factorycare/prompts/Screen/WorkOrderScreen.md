@@ -1,6 +1,6 @@
 # 8 – İş emri ekranları
 
-Modül: [base.txt](../Modules/WorkOrder/base.txt), [authz.txt](../Modules/WorkOrder/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/WorkOrder/base.md), [authz.md](../Modules/WorkOrder/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** İş emrini açmak, atamak, izlemek; teknisyenin işi başlatıp tamamlaması.
 
@@ -31,6 +31,7 @@ work_order_create_screen.dart (/work-orders/new?faultId=&machineId=): Makine *; 
 {başlık}", açıklama, öncelik ve makine doldurulur, makine kilitlenir. Arıza aktif değilse uyarı. İptal edilmemiş iş emri
 varsa listelenir, açma bağlantısı verilir ve "Yine de yeni iş emri aç" işaretlenmeden gönderilmez. Teknisyen listesi
 alınamazsa atamasız oluşturulabilir. Çift gönderim engellenir; başarıda "İş emri oluşturuldu." ve detay.
+Termin takvimi bugünden (yıl + 3)'ün 1 Ocak gününe kadar açıktır; pencere başlığı "Termin tarihi".
 ```
 
 ### P-8.7a – İş emri detayı: ortak görünüm
@@ -57,7 +58,8 @@ Atanan teknisyen ve yöneticiye:
 ### P-8.7c – İş emri detayı: yöneticinin planlaması
 ```text
 work_order_detail_screen.dart, yalnız Admin/Manager ve iş tamamlanmamış, iptal edilmemişken "Planlama":
-- Teknisyen ata/değiştir (yalnız open/assigned), Öncelik, Termin tarihi (temizlenebilir), "Kaydet".
+- Teknisyen ata/değiştir (yalnız open/assigned), Öncelik, Termin tarihi (temizlenebilir; takvim sınırları P-8.6'daki gibi),
+  "Kaydet".
   Yalnız değişen alanlar gönderilir; değişiklik yoksa "Değişiklik yapılmadı.".
 - "İptal et" yalnız open/assigned'da ve onayla.
 - Atanan teknisyen artık aktif değilse sayfanın üstünde uyarı. Teknisyen listesi alınamazsa uyarı ve "Tekrar dene".

@@ -4,7 +4,7 @@ Kayıt, oturum ve ilk Admin hesabı. Roller ve erişim: [Authorization.md](Autho
 
 **Amaç:** Oturumu tek bir durum makinesiyle çözmek; eksik, devre dışı veya geçersiz profilin korumalı ekranı açmasını önlemek.
 
-**Bağlam:** P-3.1 ve P-3.2 ([Auth/base.txt](../Modules/Auth/base.txt)) tamamlanmış olmalıdır.
+**Bağlam:** P-3.1 ve P-3.2 ([Auth/base.md](../Modules/Auth/base.md)) tamamlanmış olmalıdır.
 
 ## İlk Admin
 Uygulamadan Admin oluşturulamaz. İlk Admin normal kayıt olur, sonra proje sahibi Firebase Console'da `users/{uid}` belgesindeki `roleId` alanını `admin` yapar (`docs/firebase-setup.md` §2). Yönetici hesabı paylaşılmaz.

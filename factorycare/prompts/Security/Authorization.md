@@ -4,7 +4,7 @@ Roller, erişim matrisi ve Firestore Rules gereksinimleri için tek yetki kayna�
 
 **Amaç:** Firebase bağlantısını, 15 koleksiyonun varsayılan-ret Rules temelini, indeksleri ve Rules test ortamını kurmak.
 
-**Bağlam:** P-1 proje iskeleti. Alanlar `docs/04-database-design.md`, Firebase Console adımları `docs/firebase-setup.md` içindedir. Her koleksiyonun ayrıntılı Rules promptu ilgili modülün `authz.txt` dosyasındadır.
+**Bağlam:** P-1 proje iskeleti. Alanlar `docs/04-database-design.md`, Firebase Console adımları `docs/firebase-setup.md` içindedir. Her koleksiyonun ayrıntılı Rules promptu ilgili modülün `authz.md` dosyasındadır.
 
 ## Dört rol (tam liste)
 | Rol | İzin özeti |
@@ -77,7 +77,7 @@ Rules ve indeksleri gerçek projeye kendiliğinden dağıtma; proje sahibinin on
 firestore-tests/package.json: @firebase/rules-unit-testing ^5 ve firebase ^12; test komutu
 firebase emulators:exec --only firestore --project demo-factorycare "node --test".
 rules.test.mjs: gerçek projeye bağlanmaz. Kimliksiz, profilsiz ve pasif kullanıcıyı, bilinmeyen koleksiyonu,
-her rolün izinli ve reddedilen işlemlerini dener. Sonraki her authz.txt promptu bu dosyaya olumlu ve olumsuz test ekler.
+her rolün izinli ve reddedilen işlemlerini dener. Sonraki her authz.md promptu bu dosyaya olumlu ve olumsuz test ekler.
 ```
 
 ## Kabul Kriterleri

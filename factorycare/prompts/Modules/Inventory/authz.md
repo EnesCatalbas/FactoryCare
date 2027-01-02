@@ -1,18 +1,15 @@
-10 – Stok ve yedek parça modülü: yetkiler
-=========================================
+# 10 – Stok ve yedek parça modülü: yetkiler
 
-Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.txt.
+Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.md.
 
-Amaç: Bakiyeyi yalnız aynı işlemde yazılan, değişmez bir hareketle değiştirilebilir kılmak.
+**Amaç:** Bakiyeyi yalnız aynı işlemde yazılan, değişmez bir hareketle değiştirilebilir kılmak.
 
-Bağlam: P-2.2 yardımcıları, P-8.4 iş emri kuralları. warehouses kuralları P-6.5'tedir.
+**Bağlam:** P-2.2 yardımcıları, P-8.4 iş emri kuralları. warehouses kuralları P-6.5'tedir.
 
-Promptlar
----------
+## Promptlar
 
-P-10.4 – Stok Rules
-~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-10.4 – Stok Rules
+```text
 firestore.rules:
 - spare_parts: read Admin/Manager/Technician; create Admin/Manager, quantityOnHand 0 ve lastMovementId yok. Zorunlu name, code,
   unit, quantityOnHand >= 0, reorderLevel >= 0, isActive, damgalar; isteğe bağlı description, warehouseId, lastMovementId.
@@ -24,17 +21,14 @@ firestore.rules:
   depo geçerli ve
   aktif, balanceAfter >= 0 ve işlem sonrası parçanın miktarına eşit, parçanın lastMovementId'si bu belge, adjustment'ta dolu note;
   Technician yalnız out ve kendisine atanmış in_progress/completed işte. update ve delete yok.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-10.4 Hareket değiştirilemez, silinemez. Test: rules.test.mjs
-- AC-10.5 Teknisyen yalnız atanmış ve başlamış işte parça kullanır. Test: inventory_test.dart, rules.test.mjs
+## Kabul Kriterleri
+- **AC-10.4** Hareket değiştirilemez, silinemez. Test: rules.test.mjs
+- **AC-10.5** Teknisyen yalnız atanmış ve başlamış işte parça kullanır. Test: inventory_test.dart, rules.test.mjs
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Parça kodu tekilliğinin Rules ile zorlanması.
 
-Çıktılar
---------
+## Çıktılar
 firestore.rules, firestore-tests/rules.test.mjs

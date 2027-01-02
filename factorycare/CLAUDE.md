@@ -1,12 +1,12 @@
-# FactoryCare — Project Guide
+# FactoryCare — Claude Code Guide
 
 FactoryCare is a 14-day university Android app for factory maintenance and breakdown management. This folder (`factorycare/`) holds the Flutter app together with its specification: `docs/` and `prompts/`. Run commands and read paths relative to it.
 
 ## Stack and structure
 - Flutter/Dart, Firebase Authentication, Cloud Firestore, Riverpod, GoRouter, Material 3; Android is the delivery target.
 - Keep the app feature-first (`lib/app`, `lib/core`, `lib/features`, `lib/shared`) and use small repositories/services. Do not add layers, code generation, or packages without a documented need.
-- English identifiers and Firestore names; Turkish user-facing text. Specifications and prompts are Turkish; the old-version prompts in `prompts/Original/` are English.
-- Topic specifications live in `prompts/`: `Security/`, `Modules/<Module>/base.txt` and `authz.txt`, `Screen/`, `Rules/`. They hold the `P-x.y` prompts and `AC-x.y` criteria; the first development prompts (P01–P18) are kept in `Original/` as history only; do not use them for new work. Project documents stay in `docs/`.
+- English identifiers and Firestore names; Turkish user-facing text. Specifications and prompts are Turkish.
+- Topic specifications live in `prompts/`: `Security/`, `Modules/<Module>/base.md` and `authz.md`, `Screen/`, `Rules/`. They hold the `P-x.y` prompts and `AC-x.y` criteria. Project documents stay in `docs/`.
 
 ## Rules for every task
 - Read `docs/README.md`, then only the relevant specification and prompt files. Follow `prompts/Security/Authorization.md` for all security decisions and `docs/04-database-design.md` for the schema.

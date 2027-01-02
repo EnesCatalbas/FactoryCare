@@ -1,29 +1,25 @@
-11 – Kullanıcı ve rol yönetimi modülü
-=====================================
+# 11 – Kullanıcı ve rol yönetimi modülü
 
-Yetkiler: authz.txt. Ekranlar: UserScreen.md.
+Yetkiler: authz.md. Ekranlar: UserScreen.md.
 
-Amaç: Admin'in kullanıcı profillerini, rol ve durum atamasını ve dört sabit rolün tanımlarını yönetmesi.
+**Amaç:** Admin'in kullanıcı profillerini, rol ve durum atamasını ve dört sabit rolün tanımlarını yönetmesi.
 
-Bağlam: P-3.1 AppUser, P-9.3 PagedController, P-6.3 fabrika ve bölüm kataloğu.
+**Bağlam:** P-3.1 AppUser, P-9.3 PagedController, P-6.3 fabrika ve bölüm kataloğu.
 
-Promptlar
----------
+## Promptlar
 
-P-11.1 – Modeller, katalog ve doğrulama
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-11.1 – Modeller, katalog ve doğrulama
+```text
 lib/features/users/models/user_admin.dart: roleLabel, UserFilters(roleId, status; fromQuery), AdminUserInput, RoleDefinition,
 PermissionDefinition, DefinitionCatalog: dört sistem rolü ve 17 izin (kimlik "kaynak.eylem"; ad, açıklama ve rol başına izinler
 aşağıdaki "Rol ve izin kataloğu" listesinde).
 lib/features/users/data/user_admin_validation.dart: ad 2–80, telefon ≤30 (rakam + ( ) - boşluk), görev ≤80, tanım
 açıklaması 1–300,
 rol dört rolden biri, durum active/inactive.
------ PROMPT SONU -----
+```
 
-P-11.2 – Kullanıcı yönetimi repository ve sağlayıcılar
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-11.2 – Kullanıcı yönetimi repository ve sağlayıcılar
+```text
 lib/features/users/data/user_admin_repository.dart: listUsers (rol/durum filtresi, displayName sırası, 20), getUser, updateUser,
 listRoles, listPermissions (resource sırası, 200), updateRoleDescription, updatePermissionDescription, seedMissingDefinitions
 (yalnız eksik rol/izin belgelerini tek batch'te oluşturur, sayısını döndürür).
@@ -31,10 +27,10 @@ updateUser transaction'ı: updatedAt düzenleyicinin gördüğünden farklıysa 
 isteğe bağlı alanı siler; e-postaya dokunmaz. Kullanıcı oluşturma ve silme yoktur.
 lib/features/users/providers/user_admin_providers.dart: isAdmin, userDetail(uid), roleDefinitions, permissionDefinitions,
 UserListController (PagedController; yalnız Admin'de sorgu).
------ PROMPT SONU -----
+```
 
-Rol ve izin kataloğu
---------------------
+## Rol ve izin kataloğu
+```text
   admin (Yönetici): Kullanıcı, rol ve tüm operasyon verilerini yönetir.
       izinler: hepsi
   maintenance_manager (Bakım Yöneticisi): Arıza, iş emri, bakım planı ve stok operasyonlarını yönetir.
@@ -63,15 +59,13 @@ Rol ve izin kataloğu
   reports.read → Raporları görüntüle
   users.manage → Kullanıcıları yönet
   roles.manage → Rol tanımlarını yönet
+```
 
-Kabul Kriterleri
-----------------
-- AC-11.4 Tam olarak dört sabit rol vardır. Test: users_test.dart, rules.test.mjs
+## Kabul Kriterleri
+- **AC-11.4** Tam olarak dört sabit rol vardır. Test: users_test.dart, rules.test.mjs
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Özel rol tasarımı, kullanıcı oluşturma/silme, parola sıfırlatma, e-posta değiştirme.
 
-Çıktılar
---------
+## Çıktılar
 lib/features/users/{models,data,providers}/

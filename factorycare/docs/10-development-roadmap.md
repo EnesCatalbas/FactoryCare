@@ -2,7 +2,7 @@
 
 Her gün sonunda çalışan ve gözden geçirilebilir küçük artış hedeflenir. Kritik yol: Firebase/Auth/Rules → veri ve routing iskeleti → makine/arıza → iş emri → bakım/stok → entegrasyon/güvenlik.
 
-| Gün | İş | Bağımlılık / kabul |
+| Gün | Claude Code işi | Bağımlılık / kabul |
 |---|---|---|
 | 1 | P-1 proje iskeleti, P-14 Türkçe desteği | Boş proje Android’e derlenir; hata ve durum bileşenleri hazır |
 | 2 | P-16 tema ve ortak bileşenler, P-17 kopya kalıbı, P-2 Firebase ve Rules temeli | Auth/Firestore etkin, Storage yok, varsayılan ret |

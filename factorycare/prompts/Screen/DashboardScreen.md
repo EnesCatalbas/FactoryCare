@@ -1,6 +1,6 @@
 # 5 – Pano ekranı
 
-Modül: [base.txt](../Modules/Dashboard/base.txt), [authz.txt](../Modules/Dashboard/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Dashboard/base.md), [authz.md](../Modules/Dashboard/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Kullanıcının işine uygun göstergeleri ve ana eylemini tek ekranda sunmak.
 

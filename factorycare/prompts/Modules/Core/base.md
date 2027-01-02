@@ -1,19 +1,16 @@
-1, 14, 17 – Kurulum, çekirdek, Türkçe ve hızlı açılış
-=====================================================
+# 1, 14, 17 – Kurulum, çekirdek, Türkçe ve hızlı açılış
 
 Kart, tema ve form bileşenleri: Design.md. Gezinme: Navigation.md.
 
-Amaç: Boş klasörden Android'e derlenen projeyi, ortak hata ve durum bileşenlerini, Türkçe metin desteğini ve hızlı
+**Amaç:** Boş klasörden Android'e derlenen projeyi, ortak hata ve durum bileşenlerini, Türkçe metin desteğini ve hızlı
 açılış kalıbını kurmak.
 
-Bağlam: İlk adımdır. Mimari docs/03-technical-architecture.md, şema docs/04-database-design.md içindedir.
+**Bağlam:** İlk adımdır. Mimari docs/03-technical-architecture.md, şema docs/04-database-design.md içindedir.
 
-Promptlar
----------
+## Promptlar
 
-P-1.1 – Proje iskeleti
-~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-1.1 – Proje iskeleti
+```text
 factorycare/ klasöründe Flutter Android projesi kur (flutter create --platforms=android
 --org com.enescatalbas factorycare). Flutter 3.47.6, Dart ^3.13.5.
 - pubspec: açıklama "FactoryCare: fabrika bakım ve arıza yönetimi Android uygulaması.", sürüm 1.0.0+1.
@@ -34,11 +31,10 @@ factorycare/ klasöründe Flutter Android projesi kur (flutter create --platform
   firestore-tests/node_modules/, firestore-tests/demo-seed/accounts.local.json.
 - analysis_options.yaml: flutter_lints; build ve platform klasörleri analiz dışında.
 - Klasörler: lib/app, lib/core, lib/features/<modül>/{data,models,providers,presentation}, lib/shared.
------ PROMPT SONU -----
+```
 
-P-1.2 – Hata türleri ve işlem (transaction)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-1.2 – Hata türleri ve işlem (transaction)
+```text
 lib/core/errors/app_exception.dart: AppErrorKind, AppException, ValidationException(fieldErrors) ve
 mapFirestoreError. AppException aynen döner; FirebaseException kodları şu mesajlara çevrilir:
 - permission-denied: "Bu işlem için yetkiniz yok."
@@ -52,11 +48,10 @@ mapFirestoreError. AppException aynen döner; FirebaseException kodları şu mes
 - bilinmeyen hata: "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."; teknik kod yalnız debugPrint ile yazılır.
 lib/shared/firebase/app_transaction.dart: runAppTransaction(db, handler). runTransaction içinde atılan
 AppException'ı saklar ve eklenti onu sarsa bile çağırana aynı AppException'ı verir; yeniden denemede sıfırlar.
------ PROMPT SONU -----
+```
 
-P-1.3 – Durum görünümleri ve geri bildirim
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-1.3 – Durum görünümleri ve geri bildirim
+```text
 lib/core/widgets/state_views.dart: LoadingView, EmptyView, ErrorView, AccessDeniedView, AsyncValueView.
 - Ortak yerleşim: ortalı, kaydırılabilir, en çok 480 genişlik; 56'lık simge, titleMedium başlık, açıklama, eylemler.
 - ErrorView yetki hatasında AccessDeniedView gösterir ve "Tekrar dene" sunmaz; ağ hatasında cloud_off simgesi.
@@ -66,11 +61,10 @@ lib/core/widgets/feedback_widgets.dart: ErrorBanner, SuccessBanner, WarningBanne
 errorContainer, diğerleri kendi renginin %12 saydamı), BusyButton (meşgulken kilitli, 20'lik gösterge),
 showSuccessSnackBar, showErrorSnackBar
 (yüzen, alttan 80 boşluk) ve runWithFeedback (başarı mesajı yalnız işlem başarılıysa; bool döner).
------ PROMPT SONU -----
+```
 
-P-14.1 – Türkçe metin desteği
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-14.1 – Türkçe metin desteği
+```text
 lib/core/text/turkish.dart: appLocale = Locale('tr','TR'), appSupportedLocales, appLocalizationsDelegates
 (GlobalMaterialLocalizations.delegates) ve saf fonksiyonlar:
 - turkishLower / turkishUpper: İ↔i, I↔ı eşlemesi.
@@ -79,11 +73,10 @@ lib/core/text/turkish.dart: appLocale = Locale('tr','TR'), appSupportedLocales, 
   büyük, her kelimesi Türkçe büyük harfle başlayan}.
 Hem uygulamanın hem Firebase açılış ekranlarının MaterialApp'i bu yerel ayarı kullanır. Kullanıcı
 metninde Dart'ın toLowerCase/toUpperCase'ini kullanma; e-posta ve A-Z kodlar hariç.
------ PROMPT SONU -----
+```
 
-P-17.1 – Cihazdaki kopyayla hızlı açılış
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-17.1 – Cihazdaki kopyayla hızlı açılış
+```text
 lib/core/data/local_copy.dart:
 - localCopy(read): hata olursa null döner.
 - withLocalCopy(server, local): sunucu ilk kez yüklenirken (değer ve hata yokken) kopyayı gösterir; sunucunun
@@ -97,31 +90,31 @@ dinleyici ekleme.
 integration_test/performance_test.dart (sayfalar hazır olunca, P-13 adımında yaz): her sayfayı üç kez açar, "PERF
 <sayfa> <1.> <2.> <3.>" (ms) yazar; geçme
 sınırı yok.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-1.1 Uygulama adı ve Android kimliği FactoryCare'e aittir. Denetim: build.gradle.kts, AndroidManifest.xml
-- AC-1.2 flutter build apk --debug başarılıdır; google-services.json yokken de derlenir.
-- AC-14.1 On iki Türkçe harf görünür, "fi" harfinde i'nin noktası kaybolmaz. Test: turkish_text_test.dart
-- AC-14.2 Yazılan Türkçe metin Firestore'da ve ekranda değişmez. Test: turkish_text_test.dart
-- AC-14.3 Arama Türkçe büyük/küçük harfe uyar, ASCII adları da bulur. Test: turkish_test.dart, turkish_text_test.dart
-- AC-14.4 Uygulama ve hazır pencereler Türkçedir. Test: turkish_test.dart, turkish_text_test.dart
-- AC-14.5 Kaynak dosyalar bozuk harf içermeyen, BOM'suz UTF-8'dir. Test: turkish_test.dart
-- AC-17.1 Liste ve detay önce cihazdaki kopyayı, sonra sunucu sonucunu gösterir. Test: local_copy_test.dart
-- AC-17.2 Boş kopya boş liste olarak gösterilmez. Test: local_copy_test.dart
-- AC-17.3 Sunucu okumayı reddederse kayıtlar ekrandan kalkar. Test: local_copy_test.dart
-- AC-17.4 Oturumda sunucudaki profil belirleyicidir. Test: local_copy_test.dart
-- AC-17.5 Rol değişince açık liste yeni kapsamla yenilenir. Test: local_copy_test.dart
-- AC-17.6 Makine adları birden çok sayfa için bir kez indirilir. Test: local_copy_test.dart
-- AC-17.7 Kopya kullanımı diğer davranışları değiştirmez. Denetim: tüm Flutter testleri, app_flow_test.dart, demo_data_test.dart
+## Kabul Kriterleri
+- **AC-1.1** Uygulama adı ve Android kimliği FactoryCare'e aittir. Denetim: build.gradle.kts, AndroidManifest.xml
+- **AC-1.2** flutter build apk --debug başarılıdır; google-services.json yokken de derlenir.
+- **AC-14.1** On iki Türkçe harf görünür, "fi" harfinde i'nin noktası kaybolmaz. Test: turkish_text_test.dart
+- **AC-14.2** Yazılan Türkçe metin Firestore'da ve ekranda değişmez. Test: turkish_text_test.dart
+- **AC-14.3** Arama Türkçe büyük/küçük harfe uyar, ASCII adları da bulur. Test: turkish_test.dart, turkish_text_test.dart
+- **AC-14.4** Uygulama ve hazır pencereler Türkçedir. Test: turkish_test.dart, turkish_text_test.dart
+- **AC-14.5** Kaynak dosyalar bozuk harf içermeyen, BOM'suz UTF-8'dir. Test: turkish_test.dart
+- **AC-17.1** Liste ve detay önce cihazdaki kopyayı, sonra sunucu sonucunu gösterir. Test: local_copy_test.dart
+- **AC-17.2** Boş kopya boş liste olarak gösterilmez. Test: local_copy_test.dart
+- **AC-17.3** Sunucu okumayı reddederse kayıtlar ekrandan kalkar. Test: local_copy_test.dart
+- **AC-17.4** Oturumda sunucudaki profil belirleyicidir. Test: local_copy_test.dart
+- **AC-17.5** Rol değişince açık liste yeni kapsamla yenilenir. Test: local_copy_test.dart
+- **AC-17.6** Makine adları birden çok sayfa için bir kez indirilir. Test: local_copy_test.dart
+- **AC-17.7** Kopya kullanımı diğer davranışları değiştirmez. Denetim: tüm Flutter testleri, app_flow_test.dart, demo_data_test.dart
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 iOS, web ve masaüstü; Firebase Storage, Cloud Functions ve Blaze; kod üretimi; çevrimdışı yazma; sayfa süresi için geçme
 sınırı.
 
-Çıktılar
---------
+Özgün depodaki ios/, web/, linux/, macos/ ve windows/ klasörleri desteklenmeyen Flutter şablonlarıdır; yalnız ad ve
+simgeleri uyarlanmıştır. P-1.1 bunları üretmez; yeniden kurulumda gerekmez ve eksiklikleri hata değildir.
+
+## Çıktılar
 pubspec.yaml, android/, lib/main.dart, lib/core/errors/, lib/core/data/, lib/core/text/,
 lib/core/widgets/{state_views,feedback_widgets}.dart, lib/shared/firebase/app_transaction.dart

@@ -1,6 +1,6 @@
 # 11 – Kullanıcı ve rol ekranları
 
-Modül: [base.txt](../Modules/User/base.txt), [authz.txt](../Modules/User/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/User/base.md), [authz.md](../Modules/User/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Admin'in kullanıcıları bulması, rol ve durumunu yönetmesi, rol tanımlarını görmesi.
 

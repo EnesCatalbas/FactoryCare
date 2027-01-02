@@ -1,6 +1,6 @@
 # 10 – Stok ekranları
 
-Modül: [base.txt](../Modules/Inventory/base.txt), [authz.txt](../Modules/Inventory/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Inventory/base.md), [authz.md](../Modules/Inventory/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Parça ve stok durumunu göstermek, hareketleri hatasız girmek.
 
@@ -38,7 +38,8 @@ part_form_screen.dart (/inventory/new, /inventory/:id/edit): "Parça bilgileri" 
 ### P-10.7a – Stok hareketi formu
 ```text
 movement_form_screen.dart (/inventory/movements/new?partId=&workOrderId=&type=):
-- Hareket türü * (Technician'da gizli, hep çıkış), Yedek parça * (aktif olanlar ve bağlantıdan gelen), mevcut stok,
+- Hareket türü * (Technician'da gizli, hep çıkış), Yedek parça * (aktif olanlar ve bağlantıdan gelen; partId
+  bağlantıdan geldiyse seçim değiştirilemez), mevcut stok,
   Depo * (yalnız aktif; parçanın deposu, yoksa tek depo varsa o seçili gelir), düzeltmede Artır/Azalt,
   Miktar (birim) *, "İşlem sonrası stok: …" veya yetersiz uyarısı, Not (düzeltmede "Gerekçe *").
 - Technician iş emrisiz açarsa form yerine iş emirlerine yönlendiren ekran çıkar. İş, Technician için başlamış veya

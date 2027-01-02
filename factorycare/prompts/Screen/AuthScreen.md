@@ -1,6 +1,6 @@
 # 3 – Giriş ve kayıt ekranları
 
-Modül: [base.txt](../Modules/Auth/base.txt), [authz.txt](../Modules/Auth/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Auth/base.md), [authz.md](../Modules/Auth/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Oturumu çözen açılış ekranı ile giriş, kayıt ve parola sıfırlama formları.
 

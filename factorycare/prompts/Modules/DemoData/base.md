@@ -1,19 +1,16 @@
-15 – Demo verisi
-================
+# 15 – Demo verisi
 
 Çalıştırma adımları ve kayıt sayıları: docs/demo-data.md.
 
-Amaç: Sunum için kurgusal "Anadolu Tekstil (Demo)" fabrikasını, her kaydı uygulamada onu oluşturan rolün hesabıyla ve
+**Amaç:** Sunum için kurgusal "Anadolu Tekstil (Demo)" fabrikasını, her kaydı uygulamada onu oluşturan rolün hesabıyla ve
 Rules denetiminden geçirerek eklemek.
 
-Bağlam: Bütün modüller (P-2–P-12, P-18) ve Rules. Uygulamanın parçası değildir, açılışta çalışmaz.
+**Bağlam:** Bütün modüller (P-2–P-12, P-18) ve Rules. Uygulamanın parçası değildir, açılışta çalışmaz.
 
-Promptlar
----------
+## Promptlar
 
-P-15.1 – Senaryo verisi
-~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-15.1 – Senaryo verisi
+```text
 firestore-tests/demo-seed/data.mjs: kurgusal "Anadolu Tekstil (Demo)" fabrikasının 88 kaydını dışa aktar. Kimlikler sabittir:
 belge kimliği demo_, kod DEMO- ile başlar. Adlar ve metinler gerçekçi, Türkçe ve kurgusal olsun.
 - 7 hesap anahtarı: manager, technician1–3, operator1–3 (yalnız rol; e-posta ve parola içermez).
@@ -25,11 +22,10 @@ belge kimliği demo_, kod DEMO- ile başlar. Adlar ve metinler gerçekçi, Türk
 - 3 bakım planı: 1 vadesi geçmiş, 1 yaklaşan, 1 paused. 7 bakım kaydı: 4'ü plan geçmişi, 3'ü tamamlanan iş emirlerinden.
 - 10 yedek parça ve 19 hareket: 12 giriş, 1 sayım düzeltmesi, 6 iş emri kullanımı; sonunda 3 parça eşik değerinde.
 - Geçmiş tarihler, betiğin çalıştığı güne göre gün sayısıyla tutulur. Koleksiyon başına beklenen sayıları da ekle.
------ PROMPT SONU -----
+```
 
-P-15.2 – Yazma ve doğrulama
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-15.2 – Yazma ve doğrulama
+```text
 demo-seed/seed.mjs (firebase istemci SDK'sı): her hesap için ayrı oturum (bellekte kalıcılık).
 - Her kaydı, uygulamada onu oluşturan rol yazar ve Rules denetiminden geçer. Admin SDK, servis hesabı ve kural gevşetme
   yok; kullanıcı oluşturma, rol değiştirme, silme ve var olan kaydın üzerine yazma yok. Admin hesabı kullanılmaz.
@@ -41,40 +37,35 @@ demo-seed/seed.mjs (firebase istemci SDK'sı): her hesap için ayrı oturum (bel
 - Her adım uygulamadaki geçişi ve transaction'ı izler. Var olan belge atlanır; yarıda kalan kayıt yalnız kendi akışında
   ilerletilir.
 - verify: koleksiyon sayıları, referanslar, parça bakiyesi = hareketlerin toplamı, rol kapsamları.
------ PROMPT SONU -----
+```
 
-P-15.3 – Komut
-~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-15.3 – Komut
+```text
 demo-seed/run.mjs: seçenek yoksa yalnız planı yazar, bağlanmaz. --check hesapları denetler; --seed önce proje kimliğinin elle
 yazılmasını ister, yazar ve doğrular; --verify yalnız okur. Proje ayarı android/app/google-services.json'dan okunur. E-postalar
 accounts.local.json'a (git dışı) kaydedilir; parolalar görünmeden sorulur, kaydedilmez ve yazdırılmaz; yanlış parola yalnız o
 hesap için yeniden sorulur. accounts.example.json yalnız örnek adres içerir.
------ PROMPT SONU -----
+```
 
-P-15.4 – Testler
-~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-15.4 – Testler
+```text
 demo-seed/emulator-check.mjs: Auth ve Firestore emülatöründe yanlış rolü, yarıda kesilmeyi, ikinci çalıştırmayı, var olan
 kayıtların korunmasını ve verify sonucunu dener. DEMO_KEEP=1 veriyi bırakır.
 integration_test/demo_data_test.dart: aynı veriyi Android'de Manager, Technician, Operator ve Admin ile açar; her rol
 kendi kapsamını görür.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-15.1 88 kayıt geçerli referans ve doğru stok bakiyesiyle oluşur. Test: emulator-check.mjs
-- AC-15.2 Yarıda kalan çalıştırma tamamlanır; ikinci çalıştırma bir şey yazmaz. Test: emulator-check.mjs
-- AC-15.3 Var olan kayıt değişmez; her yeni kayıt demo olarak işaretlidir. Test: emulator-check.mjs
-- AC-15.4 Eksik hesap, yanlış parola ve yanlış rol adıyla bildirilir; yanlış rolle hiçbir şey yazılmaz. Test:
+## Kabul Kriterleri
+- **AC-15.1** 88 kayıt geçerli referans ve doğru stok bakiyesiyle oluşur. Test: emulator-check.mjs
+- **AC-15.2** Yarıda kalan çalıştırma tamamlanır; ikinci çalıştırma bir şey yazmaz. Test: emulator-check.mjs
+- **AC-15.3** Var olan kayıt değişmez; her yeni kayıt demo olarak işaretlidir. Test: emulator-check.mjs
+- **AC-15.4** Eksik hesap, yanlış parola ve yanlış rol adıyla bildirilir; yanlış rolle hiçbir şey yazılmaz. Test:
   emulator-check.mjs
-- AC-15.5 Her rol Android uygulamasında demo verisinin kendi kapsamını görür. Test: demo_data_test.dart
+- **AC-15.5** Her rol Android uygulamasında demo verisinin kendi kapsamını görür. Test: demo_data_test.dart
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Hesap açma, demo verisini silme, geçmiş tarihli arıza (Rules oluşturma zamanını sunucu saatine sabitler).
 
-Çıktılar
---------
+## Çıktılar
 firestore-tests/demo-seed/{data,seed,run,emulator-check}.mjs, accounts.example.json,
 integration_test/demo_data_test.dart

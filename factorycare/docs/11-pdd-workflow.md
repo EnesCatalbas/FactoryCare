@@ -1,8 +1,10 @@
 # 11. Prompt Driven Development iş akışı
 
+Kullanılan yapay zekâ: **Claude Opus 5.6** (Claude Code). Erken adımlardaki modeller `prompts/README.md` içinde belirtilmiştir.
+
 ## Görev döngüsü
 1. `prompts/README.md` tablosunda sıradaki satırı aç; **Bağlam** satırında yazan belgeleri oku.
-2. Mevcut projeyi incele, hedefi ve etkilenecek dosyaları özetle. Çalışan davranışı koru, kapsamı küçük tut.
+2. Claude Code mevcut projeyi inceler, hedefi ve etkilenecek dosyaları özetler. Çalışan davranışı korur, kapsamı küçük tutar.
 3. `P-x.y` promptlarını numara sırasıyla uygula. Şema ve Rules ihtiyacını ekrandan önce çöz; ekranda gizlemek yetki kontrolü değildir.
 4. İlgili birim, widget, Rules ve entegrasyon testlerini çalıştır. Çalıştırılamayan denetimi ve nedenini yaz.
 5. Değişen dosyaları, test sonuçlarını ve kalan sorunları raporla; kabul kriterlerini (`AC-x.y`) tek tek denetle.

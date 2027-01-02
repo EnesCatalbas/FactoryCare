@@ -1,18 +1,15 @@
-9 – Bakım yönetimi modülü: yetkiler
-===================================
+# 9 – Bakım yönetimi modülü: yetkiler
 
-Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.txt.
+Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.md.
 
-Amaç: Planlamayı Admin/Manager'a, bakım kaydını yalnız işi yapan teknisyene veya yönetime açmak; geçmişi korumak.
+**Amaç:** Planlamayı Admin/Manager'a, bakım kaydını yalnız işi yapan teknisyene veya yönetime açmak; geçmişi korumak.
 
-Bağlam: P-2.2 yardımcıları (assignedToMe, workOrderOf), P-8.4 iş emri kuralları.
+**Bağlam:** P-2.2 yardımcıları (assignedToMe, workOrderOf), P-8.4 iş emri kuralları.
 
-Promptlar
----------
+## Promptlar
 
-P-9.4 – Bakım Rules
-~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-9.4 – Bakım Rules
+```text
 firestore.rules:
 - maintenance_plans: read Admin/Manager/Technician; create/update Admin/Manager. Zorunlu name, machineId, intervalDays (int > 0),
   nextDueAt, status, createdById, damgalar; isteğe bağlı taskChecklist (liste), lastCompletedAt, description. createdById
@@ -23,16 +20,13 @@ firestore.rules:
   "wo_"+workOrderId, iş completed ve makinesi aynı; planId varsa plan active; süre int >= 0; usedPartIds liste. Technician'da
   planId olamaz ve iş kendisine atanmış olmalı.
   update: yalnız Admin/Manager ve yalnız summary, updatedAt. delete yok.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-9.4 Atanmamış teknisyen reddedilir. Test: maintenance_test.dart
+## Kabul Kriterleri
+- **AC-9.4** Atanmamış teknisyen reddedilir. Test: maintenance_test.dart
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Plan kaydı için tekillik (Rules sorgu yapamaz; form meşgulken kilitlenir).
 
-Çıktılar
---------
+## Çıktılar
 firestore.rules, firestore-tests/rules.test.mjs

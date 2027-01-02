@@ -1,6 +1,6 @@
 # 7, 18 – Arıza ekranları
 
-Modül: [base.txt](../Modules/Fault/base.txt), [authz.txt](../Modules/Fault/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Fault/base.md), [authz.md](../Modules/Fault/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Arıza bildirmek, izlemek, değerlendirmek ve fotoğraflarını göstermek.
 

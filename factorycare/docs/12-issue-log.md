@@ -1,12 +1,12 @@
 # 12. Sorun günlüğü
 
-Geliştirme ve kurulum sırasında bildirilen, tekrarlanabilecek veya öğretici sorunların kısa kaydıdır. `prompts/` planlı teslimleri, bu dosya sorun bildirimlerini tutar. Kayıtlardaki `P13`, `P14` gibi numaralar `prompts/Original/` içindeki promptlardır.
+Geliştirme ve kurulum sırasında bildirilen, tekrarlanabilecek veya öğretici sorunların kısa kaydıdır. `prompts/` planlı teslimleri, bu dosya sorun bildirimlerini tutar.
 
 ## Hangi mesaj nereye yazılır?
 | Durum | Yer |
 |---|---|
 | Hata, kurulum veya ortam sorunu | Bu dosyaya kısa kayıt |
-| Kendi kabul ölçütleri ve testleri olan kapsamlı düzeltme (örnek: P14) | Numaralı prompt; buradan bağlantı verilir |
+| Kendi kabul ölçütleri ve testleri olan kapsamlı düzeltme (örnek: P-14) | Numaralı prompt; buradan bağlantı verilir |
 | Yeni özellik veya gereksinim değişikliği | Önce ilgili şartname, sonra numaralı prompt |
 | Commit isteği, soru, kısa onay | Belgelenmez |
 
@@ -20,7 +20,7 @@ Kayıtlar `ISSUE-NN` ile sırayla numaralanır. **Prompt** özgün mesajdır ve 
 - **Çözüm:** APK, ARM desteğiyle yeniden derlendi. Kaynak kod değişmedi.
 - **Doğrulama:** Yeni APK'da arm64-v8a, armeabi-v7a ve x86_64 motorlarının bulunduğu kontrol edildi. Tekrarda aynı APK boş bir x86_64 emülatörde çökmeden açıldı. Kullanıcı yeni APK'yı telefonuna kurdu ve uygulama açıldı.
 - **Önlem:** `app-debug.apk` telefona kopyalanmaz; emülatörde her çalıştırma onu değiştirebilir. `factorycare/` içinde (PowerShell) telefon için ayrı dosya üretin: `flutter build apk --debug --target-platform android-arm,android-arm64,android-x64; if ($?) { New-Item -ItemType Directory -Force build/phone; Copy-Item build/app/outputs/flutter-apk/app-debug.apk build/phone/FactoryCare-telefon.apk }`
-- **İlgili:** P13
+- **İlgili:** P-13
 
 ## ISSUE-02 — Emülatörde Türkçe harfler yazılamıyor
 - **Prompt:** "gerekli kullanıcıları kayıt ederken yine türkçe harf sorunu ile karşılaştım. sorunun uygulamada mı yoksa kullandıgım emilatorde mi oldugunu tespit et."
@@ -28,4 +28,4 @@ Kayıtlar `ISSUE-NN` ile sırayla numaralanır. **Prompt** özgün mesajdır ve 
 - **Çözüm:** Uygulamada değişiklik gerekmedi. Metni Windows'tan kopyalayıp yapıştırmak veya emülatörün ekran klavyesini Türkçe Q ile kullanmak önerildi; bu iki yol uçtan uca denenmedi.
 - **Doğrulama:** Sorun FactoryCare dışında da görüldü. Uygulamanın Türkçe metni doğru kaydedip gösterdiği `turkish_text_test.dart` ile test edilir.
 - **Önlem:** Türkçe harf sorununda önce aynı metni başka bir uygulamada deneyin.
-- **İlgili:** P14, P15
+- **İlgili:** P-14, P-15

@@ -13,7 +13,7 @@ Kimlik ve profil, rol bazlı gösterge paneli, makine yönetimi, arıza bildirim
 Arıza fotoğrafı dışında fotoğraf/dosya ekleme, Firebase Storage, IoT, arıza tahmini, gerçek zamanlı sensörler, ERP, ödeme, gelişmiş analitik, web paneli, çok dil, karmaşık çevrimdışı eşitleme ve zorunlu sunucu işlevleri. Cloud Functions veya başka bir backend eklenmeyecektir.
 
 ## Platform ve teknoloji
-Flutter/Dart; Firebase Authentication; Cloud Firestore ve Firestore Security Rules; Riverpod; GoRouter; Material 3; Android birincil hedef. Basit feature-first dizin yapısı kullanılır. Kod ve şema adları İngilizce; uygulama, dokümantasyon ve promptlar Türkçedir.
+Flutter/Dart; Firebase Authentication; Cloud Firestore ve Firestore Security Rules; Riverpod; GoRouter; Material 3; Android birincil hedef. Basit feature-first dizin yapısı kullanılır. Kod ve şema adları İngilizce; uygulama, dokümantasyon ve Claude Code promptları Türkçedir.
 
 ## Varsayımlar / kararlar
 - Tek fabrika için MVP; model çoklu fabrika referanslarını destekler, ancak çok kiracılı kapsam ve kapsamlar arası paylaşım yoktur.

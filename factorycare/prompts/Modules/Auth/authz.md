@@ -1,18 +1,15 @@
-3 – Kimlik ve profil modülü: yetkiler
-=====================================
+# 3 – Kimlik ve profil modülü: yetkiler
 
-Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.txt.
+Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.md.
 
-Amaç: users belgesini kayıt ve kendi profilini düzenleme için güvenli kurallarla açmak.
+**Amaç:** users belgesini kayıt ve kendi profilini düzenleme için güvenli kurallarla açmak.
 
-Bağlam: P-2.2 yardımcıları. Admin'in kullanıcı yönetimi P-11.3'tedir.
+**Bağlam:** P-2.2 yardımcıları. Admin'in kullanıcı yönetimi P-11.3'tedir.
 
-Promptlar
----------
+## Promptlar
 
-P-3.4 – users Rules (kayıt ve kendi profili)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-3.4 – users Rules (kayıt ve kendi profili)
+```text
 firestore.rules /users/{userId}:
 - create: kendi UID'si; alanlar displayName, email, roleId, status, createdAt, updatedAt (isteğe bağlı phone,
   jobTitle; departmentId ve factoryId null); email küçük harfle token e-postasına eşit; roleId 'operator';
@@ -24,16 +21,13 @@ firestore.rules /users/{userId}:
 - delete yok.
 rules.test.mjs: ayrıcalıklı rol, yabancı UID, ek alan, yanlış e-posta, aktif olmayan kayıt ve kendi rol/durum/
 bölüm/fabrika değişikliği, Manager'ın filtresiz kullanıcı listesi reddedilir; uygulamanın yazdığı kayıt ve alan temizleme biçimleri geçer.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-3.5 Kullanıcı kendi rolünü veya durumunu değiştiremez. Test: widget_test.dart, rules.test.mjs
+## Kabul Kriterleri
+- **AC-3.5** Kullanıcı kendi rolünü veya durumunu değiştiremez. Test: widget_test.dart, rules.test.mjs
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Alan düzeyinde okuma kısıtı (Rules desteklemez), kullanıcı silme.
 
-Çıktılar
---------
+## Çıktılar
 firestore.rules (users), firestore-tests/rules.test.mjs

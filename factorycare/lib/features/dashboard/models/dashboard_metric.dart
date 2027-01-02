@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/record_type.dart';
 
-/// The six dashboard indicators (prompts/Modules/Dashboard/base.txt, FR-DASH-001).
+/// The six dashboard indicators (prompts/Modules/Dashboard/base.md, FR-DASH-001).
 enum DashboardMetric {
   machines(
     label: 'Toplam makine',

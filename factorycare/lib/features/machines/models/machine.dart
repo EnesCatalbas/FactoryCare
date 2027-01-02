@@ -2,7 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-/// Allowed `machines.status` values (documented in prompts/Modules/Machine/base.txt
+/// Allowed `machines.status` values (documented in prompts/Modules/Machine/base.md
 /// and enforced by firestore.rules). A machine is never deleted; deactivating
 /// sets [inactive].
 enum MachineStatus {

@@ -1,6 +1,6 @@
 # 6 – Makine ekranları
 
-Modül: [base.txt](../Modules/Machine/base.txt), [authz.txt](../Modules/Machine/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Machine/base.md), [authz.md](../Modules/Machine/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Makineleri bulmak, ayrıntısını görmek, eklemek, düzenlemek ve devre dışı bırakmak.
 

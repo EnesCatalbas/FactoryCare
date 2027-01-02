@@ -1,6 +1,6 @@
 # 3 – Profil ve ayarlar ekranları
 
-Modül: [base.txt](../Modules/Auth/base.txt), [authz.txt](../Modules/Auth/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Auth/base.md), [authz.md](../Modules/Auth/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Kullanıcının izinli profil alanlarını düzenlemesi, hesap bilgisini görmesi ve çıkış yapması.
 

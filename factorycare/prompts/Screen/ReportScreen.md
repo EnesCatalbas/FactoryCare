@@ -1,6 +1,6 @@
 # 12 – Rapor ekranı
 
-Modül: [base.txt](../Modules/Report/base.txt), [authz.txt](../Modules/Report/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Report/base.md), [authz.md](../Modules/Report/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Dönem ve duruma göre sayıları ve kayıtları aynı ekranda göstermek.
 
@@ -17,6 +17,7 @@ Modül: [base.txt](../Modules/Report/base.txt), [authz.txt](../Modules/Report/au
 ```text
 reports_screen.dart (/reports?section=&status=&days=&from=&to=): kapsam cümlesi; birden çok bölüm varsa bölüm seçimi; tarihli
 bölümde "7 gün", "30 gün", "90 gün", "Tarih seç"; dönem açıklaması ("Bildirim tarihi: son 30 gün").
+"Tarih seç" takvimi 1 Ocak 2000'den bugünden iki yıl sonrasına kadar açıktır; planların tarihi ileride olabilir.
 "Özet": "Toplam: n" ve durum başına "Etiket: n" seçenekleri; dokununca liste süzülür, sayılar yeniden sorgulanmaz. Sayı hatasında
 "Sayıları tekrar yükle". "Kayıtlar": RecordCard listesi; kayıt kendi detayını açar (bakım kaydı iş emrini, yoksa makineyi), geri
 gelince filtre korunur. Boş aralık hata değildir; durum seçiliyse "Tüm durumlar".

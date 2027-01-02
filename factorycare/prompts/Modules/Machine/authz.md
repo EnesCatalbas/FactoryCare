@@ -1,18 +1,15 @@
-6 – Makine yönetimi modülü: yetkiler
-====================================
+# 6 – Makine yönetimi modülü: yetkiler
 
-Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.txt.
+Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.md.
 
-Amaç: Makine ve tanım kayıtlarını bütün aktif kullanıcılara okutmak, yalnız Admin/Manager'a yazdırmak.
+**Amaç:** Makine ve tanım kayıtlarını bütün aktif kullanıcılara okutmak, yalnız Admin/Manager'a yazdırmak.
 
-Bağlam: P-2.2 yardımcıları (keysAre, defRef, definitionDeleteOk).
+**Bağlam:** P-2.2 yardımcıları (keysAre, defRef, definitionDeleteOk).
 
-Promptlar
----------
+## Promptlar
 
-P-6.5 – Makine ve tanım Rules
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-6.5 – Makine ve tanım Rules
+```text
 firestore.rules:
 - factories (isteğe bağlı address, timezone), departments (factoryId, description), production_lines (factoryId
   zorunlu; departmentId, description), machine_categories (description): read aktif kullanıcı; create/update
@@ -24,18 +21,15 @@ firestore.rules:
 - Yeni seçilen hat, kategori, fabrika, bölüm ve depo isActive == true olmalı; kayıttaki eski seçim korunabilir.
 - Tanım silme: yalnız Admin ve yalnız isActive == false.
 rules.test.mjs: her maddeye izin ve ret testi; rol ve tür başına.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-6.3 Makineyi yalnız Admin ve Manager yazar. Test: machine_test.dart, rules.test.mjs
-- AC-6.7 Tanımı yalnız Admin ve yalnız devre dışıyken siler; devre dışı tanım yeni kayda bağlanamaz. Test:
+## Kabul Kriterleri
+- **AC-6.3** Makineyi yalnız Admin ve Manager yazar. Test: machine_test.dart, rules.test.mjs
+- **AC-6.7** Tanımı yalnız Admin ve yalnız devre dışıyken siler; devre dışı tanım yeni kayda bağlanamaz. Test:
   rules.test.mjs
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Kod tekilliğinin Rules ile zorlanması (Rules sorgu yapamaz; repository denetler).
 
-Çıktılar
---------
+## Çıktılar
 firestore.rules, firestore-tests/rules.test.mjs

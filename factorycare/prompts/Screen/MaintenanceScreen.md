@@ -1,6 +1,6 @@
 # 9 – Bakım ekranları
 
-Modül: [base.txt](../Modules/Maintenance/base.txt), [authz.txt](../Modules/Maintenance/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Maintenance/base.md), [authz.md](../Modules/Maintenance/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Bakım planlarını izlemek ve yapılan bakımı geçmişe yazmak.
 

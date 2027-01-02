@@ -300,7 +300,7 @@ service cloud.firestore {
     }
 
     // --------------------------------------------------------------- machines
-    // Machine status values (prompts/Modules/Machine/base.txt). A machine is
+    // Machine status values (prompts/Modules/Machine/base.md). A machine is
     // never deleted; deactivation sets status to 'inactive'.
     function machineStatusOk(v) {
       return v in ['operational', 'under_maintenance', 'out_of_service', 'inactive'];

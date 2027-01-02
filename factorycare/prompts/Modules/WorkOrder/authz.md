@@ -1,18 +1,15 @@
-8 – İş emri yönetimi modülü: yetkiler
-=====================================
+# 8 – İş emri yönetimi modülü: yetkiler
 
-Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.txt.
+Erişimin tek kaynağı Authorization.md dosyasıdır; burada modüle özgü kısım yer alır. Modül tanımı: base.md.
 
-Amaç: Planlamayı Admin/Manager'a, yürütmeyi yalnız atanan teknisyene vermek.
+**Amaç:** Planlamayı Admin/Manager'a, yürütmeyi yalnız atanan teknisyene vermek.
 
-Bağlam: P-2.2 yardımcıları, P-7.4 arıza kuralları.
+**Bağlam:** P-2.2 yardımcıları, P-7.4 arıza kuralları.
 
-Promptlar
----------
+## Promptlar
 
-P-8.4 – work_orders Rules
-~~~~~~~~~~~~~~~~~~~~~~~~~
------ PROMPT BAŞI -----
+### P-8.4 – work_orders Rules
+```text
 firestore.rules /work_orders/{id}:
 - Zorunlu: title, machineId, createdById, priority, status, damgalar. İsteğe bağlı: sourceFaultReportId,
   assignedTechnicianId, dueAt, machineCodeSnapshot, description, startedAt, completedAt, completionSummary, faultPhotoCount.
@@ -25,16 +22,13 @@ firestore.rules /work_orders/{id}:
   yalnız aktif teknisyene değişir; atanan sonradan pasifse iptal yine çalışır.
 - update (atanan Technician): yalnız status, startedAt, completedAt, completionSummary, updatedAt; assigned→in_progress,
   in_progress→in_progress|completed; startedAt zaman damgası zorunlu; completedAt == request.time. delete yok.
------ PROMPT SONU -----
+```
 
-Kabul Kriterleri
-----------------
-- AC-8.3 Diğer teknisyenlerin erişimi yoktur. Test: work_order_test.dart, rules.test.mjs
+## Kabul Kriterleri
+- **AC-8.3** Diğer teknisyenlerin erişimi yoktur. Test: work_order_test.dart, rules.test.mjs
 
-Kapsam Dışı
------------
+## Kapsam Dışı
 Alan bazında okuma kısıtı; arıza sahibi belgeyi okuyabilir, arayüz yalnız özeti gösterir.
 
-Çıktılar
---------
+## Çıktılar
 firestore.rules (work_orders), firestore-tests/rules.test.mjs

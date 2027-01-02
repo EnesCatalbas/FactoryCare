@@ -1,6 +1,6 @@
 # 6 – Tanımlar ekranı
 
-Modül: [base.txt](../Modules/Machine/base.txt), [authz.txt](../Modules/Machine/authz.txt). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
+Modül: [base.md](../Modules/Machine/base.md), [authz.md](../Modules/Machine/authz.md). Ekran numaraları: [Navigation.md](Navigation.md). Görsel kurallar: [Design.md](Design.md).
 
 **Amaç:** Fabrika, bölüm, hat, kategori ve depo tanımlarını tek yerden yönetmek (FR-MACHINE-002).
 
